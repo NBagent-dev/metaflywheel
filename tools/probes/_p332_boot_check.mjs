@@ -69,7 +69,7 @@ function fakeCtx() {
     tools: toolsSvc,
     fs: fastFs,
     sandboxPolicy: { workspaceRoot: SCRATCH },
-    timer: null,
+    'std:timer': null,
     agents: { get: () => undefined }
   };
   const ctx = {
@@ -81,12 +81,13 @@ function fakeCtx() {
     interval: (fn, ms) => { return () => {}; },
     _listeners: listeners
   };
-  // inject = ["systemPrompt","tools","fs","sandboxPolicy","timer"] ⇒ 这些必须出现在 ctx 自身上
+    // inject = ["systemPrompt","tools","fs","sandboxPolicy","std:timer"] ⇒ 这些必须出现在 ctx 自身上
   ctx.systemPrompt = svc.systemPrompt;
   ctx.tools = toolsSvc;
   ctx.fs = svc.fs;
   ctx.sandboxPolicy = svc.sandboxPolicy;
-  ctx.timer = svc.timer;
+    // ★P610：std:timer 由 ctx.std.timer 暴露（旧 ctx.timer 已移除；混入方法仍叫 ctx.timeout/interval）
+    ctx.std = { timer: svc['std:timer'] };
   ctx.agents = svc.agents;
   return ctx;
 }

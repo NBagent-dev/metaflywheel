@@ -6,8 +6,10 @@
 // captured at apply time: 'tools' (ctx.tools.register property access),
 // 'fs' (fsSvc drives persist/setroot/root-hint — without it the engine runs
 // memory-only and silently drops the root hint), 'sandboxPolicy' (policy
-// anchors the root-hint base path), 'timer' (ctx.timeout/ctx.interval mixin
-// drives the P017 resident patrol loop). Property access without inject throws
+// anchors the root-hint base path), 'std:timer' (since DSH 0.4.0-alpha.2 the
+// timer service key is std:timer; injecting the old 'timer' leaves this plugin
+// forever pending). ctx.timeout/ctx.interval mixins drive the P017 patrol loop.
+// Property access without inject throws
 // "cannot get property X without inject" and fails the whole boot.
 import { makeTools } from "./modules/tools.mjs";
 import { PHI_MARKS, phiOf, bigrams, revisionOf, relAgo } from "./modules/util.mjs";
@@ -29,7 +31,10 @@ import { makePatrol } from "./modules/patrol.mjs";
 import { makeRunStamp, runStampLine, discoverEngineFiles, evaluateRunStamp } from "./modules/runstamp.mjs";
 
 export const name = "mpm-flywheel";
-export const inject = ["systemPrompt", "tools", "fs", "sandboxPolicy", "timer"];
+// ★P610：DSH 0.4.0-alpha.2 升级指南「Timer 服务迁移到 std:timer」——注入旧键 timer 的插件
+//   不再激活（实测：include:mpm-flywheel enabled=true 但 fiberPhase 永远 pending，
+//   mpm_* 工具全部不注册）。计时混入方法仍叫 ctx.timeout / ctx.interval，只改注入键。
+export const inject = ["systemPrompt", "tools", "fs", "sandboxPolicy", "std:timer"];
 
 export function apply(ctx) {
   const state = { seq: 0, problems: {}, sediments: [], patrol: { rounds: 0, lastAt: 0, lastReport: '' }, measure: { samples: [], driftSignals: [] }, constitution: { autonomy: true, grantedAt: null, log: [], pending: [], lastFireAt: 0 }, valence: { events: [] }, narrations: [], trials: [], policy: null };
