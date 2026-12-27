@@ -20,7 +20,7 @@ import { normalizeRules, decide, hintFor, hintLine } from "./modules/preaction.m
 import { consultPrincipal } from "./modules/principal.mjs";   // ★P517②：把"源"接到动作上
 import { consultUnknowns } from "./modules/unknowns.mjs";     // ★P517③：未核清单（只提示，永不拦）
 import { recordHit, isLedgerTool } from "./modules/hits.mjs";                // ★P519：回流（命中即留痕）· ★P546：登记类工具豁免
-import { lookUp, renderTrigger, failureToAction, isShellTool, loadTriggers, collectText } from "./modules/triggers.mjs"; // ★P543：动作级触发器（纪律在动作失败时出现）
+import { lookUp, renderTrigger, failureToAction, isShellTool, loadTriggers, collectText, chooseLessonArm } from "./modules/triggers.mjs"; // ★P543：动作级触发器（纪律在动作失败时出现）· ★P612：渲染臂选择
 import { recordToolOutcome } from "./modules/auto-trials.mjs";   // ★P609 L3：失败→教训→下一次动作：自动开试次、自动结算
 import { fmtProblem as fmtProblemCore, buildSnapshot, directiveText as directiveTextCore } from "./modules/core.mjs";
 import { VALENCE_TAU_MS, valenceRecord as valenceRecordCore, valenceSummaryLine as valenceSummaryLineCore } from "./modules/valence.mjs";
@@ -411,9 +411,21 @@ export function apply(ctx) {
       let tf = failureToAction(exec && exec.name, collectText(result));
       // exit code 只对 shell 类工具成立（防止别的工具输出里偶然出现 "[exit code:" 字样）
       if (tf === 'pwsh-inline-fail' && !isShellTool(exec && exec.name)) tf = null;
-      const trig = tf ? lookUp(getTriggers(), tf) : { found: false, list: [] };
+        const trig = tf ? lookUp(getTriggers(), tf) : { found: false, list: [] };
 
-      // ★P609 L3：**自动试次**——失败并展示教训时开一条，下一次同工具结果自动结算。
+        // ★P612 L3 执行器：**渲染臂**——外部结果经 policy 臂顺序接回下一次失败时注入的教训形态。
+        //   种子「失败类别|工具|时刻」确定性分臂（默认 80/20）；无识别臂 ⇒ lesson-shown（旧行为）。
+        //   整段 fail-open：分臂异常退回旧渲染，不得影响工具链。
+        let lessonArm = '';
+        const autoAt = Date.now();
+        try {
+          if (tf && trig.found) {
+            const tnArm = String((exec && exec.name) || '');
+            lessonArm = chooseLessonArm(state, String(tf) + '|' + tnArm + '|' + autoAt);
+          }
+        } catch (eArm) { lessonArm = ''; }
+
+        // ★P609 L3：**自动试次**——失败并展示教训时开一条，下一次同工具结果自动结算。
       //   结果值来自工具结果与失败分类（外生），不经过模型自报；只在试次变化时才落盘。
       //   整段 fail-open：坏掉的自动试次不得影响工具链（与 preaction 同一纪律）。
       try {
@@ -421,7 +433,8 @@ export function apply(ctx) {
         if (tnAuto && !isLedgerTool(tnAuto)) {
           const errFlag = !!(result && (result.isError || result.error)) || !!(exec && exec.error);
           const ar = recordToolOutcome(state.trials, {
-            tool: tnAuto, failed: (!!tf || errFlag), actionType: tf, lessonShown: !!trig.found, at: Date.now()
+            tool: tnAuto, failed: (!!tf || errFlag), actionType: tf, lessonShown: !!trig.found,
+            arm: lessonArm || undefined, at: autoAt
           });
           if (ar.closed || ar.opened) {
             state.trials = ar.list;
@@ -439,7 +452,7 @@ export function apply(ctx) {
       const content = Array.isArray(base.content) ? base.content.slice()
         : (Array.isArray(result && result.content) ? result.content.slice() : []);
       if (hint) content.push({ type: 'text', text: '\n' + hintLine(hint) });
-      if (trig.found) content.push({ type: 'text', text: '\n' + renderTrigger(tf, trig) });
+        if (trig.found) content.push({ type: 'text', text: '\n' + renderTrigger(tf, trig, lessonArm || undefined) });
       return Object.assign({}, base, { kind: 'accept', content: content });
     } catch (e) {
       state.preAction.injectFail += 1;

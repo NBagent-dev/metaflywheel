@@ -13,8 +13,49 @@
 //   本模块只做**数据层 + 查表逻辑**，可单独测试。
 
 import fs from 'node:fs';
+import { assignArm } from './bandit.mjs';   // ★P612：教训渲染臂的确定性分臂（80/20，复用 L3 策略臂）
 
 export const TRIGGERS_VERSION = 1;
+
+// ★P612 L3 执行器：教训渲染臂。
+//   lesson-full    = 完整教训（标题 + 纪律 + 上次犯的证据）
+//   lesson-compact = 紧凑教训（一行一条，保留纪律与出处，省略证据）
+//   lesson-shown   = 未登记识别臂时的 legacy 名称（也是 P609 起自动试次的旧臂名）
+//   ★两个识别臂都不隐藏教训，只改呈现密度；默认（无 policy / 空 arms / 只有未识别臂）
+//     返回 lesson-shown，渲染与旧版逐字一致。
+export const LESSON_ARM_FULL = 'lesson-full';
+export const LESSON_ARM_COMPACT = 'lesson-compact';
+export const LESSON_ARM_LEGACY = 'lesson-shown';
+const LESSON_ARMS = [LESSON_ARM_FULL, LESSON_ARM_COMPACT];
+
+/**
+ * 从 policy.arms 里挑出本执行器认识的臂，按登记顺序去重。
+ * 第一个识别臂是现任（champion），其余是挑战者。
+ * @returns {string[]}
+ */
+export function lessonArmsOf(state) {
+  const pol = state && state.policy;
+  const raw = (pol && Array.isArray(pol.arms)) ? pol.arms : [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const id = (typeof raw[i] === 'string') ? raw[i].trim() : '';
+    if (id && LESSON_ARMS.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * 为一次失败选择教训渲染臂。★确定性：同一 seed 两次调用结果相同。
+ * @param {object} state 账本状态（只读 state.policy.arms）
+ * @param {string} seed  事件种子（host 用「失败类别|工具|时刻」）
+ * @param {number} [explorePct] 探索比例（缺省 0.2，同 bandit.DEFAULT_EXPLORE）
+ * @returns {string} 识别臂 id；无识别臂时返回 lesson-shown（legacy）
+ */
+export function chooseLessonArm(state, seed, explorePct) {
+  const arms = lessonArmsOf(state);
+  if (!arms.length) return LESSON_ARM_LEGACY;
+  return assignArm(seed, arms, explorePct) || LESSON_ARM_LEGACY;
+}
 
 /** 从文件加载触发器表 */
 export function loadTriggers(path) {
@@ -42,10 +83,16 @@ export function lookUp(triggers, action) {
  *   —— 沉默在这里是对的：动作成功时不需要提醒（否则提示会变成噪声，而噪声会被忽略）。
  * @returns {string} 找不到返回空串
  */
-export function renderTrigger(action, result) {
+export function renderTrigger(action, result, arm) {
   if (!result || !result.found) return '';
   const out = [];
   for (const t of result.list) {
+    // ★P612：紧凑臂——一行一条；仍保留纪律正文与出处，只省略证据行。
+    //   其它任何 arm（含未传、lesson-full、lesson-shown、未识别值）走下方旧格式，逐字不变。
+    if (arm === LESSON_ARM_COMPACT) {
+      out.push('⚠ 失败纪律「' + action + '」（' + t.sedimentId + '）：' + t.lesson);
+      continue;
+    }
     out.push('⚠ 动作「' + action + '」失败时该想起的纪律（来自 ' + t.sedimentId + '）：');
     out.push('   · ' + t.lesson);
     if (t.evidence) out.push('   · 上次犯的时候：' + t.evidence);
@@ -157,4 +204,3 @@ export function isShellTool(toolName) {
 export function isFileTool(toolName) {
   return /^(read|edit|write|write_file|fs_read|fs_write|notebookedit)$/i.test(String(toolName == null ? '' : toolName));
 }
-

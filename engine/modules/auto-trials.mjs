@@ -40,7 +40,7 @@ export function newestOpenAuto(list, tool) {
  * Record one tool result as an outcome for the open auto trial of that tool, and open the next
  * trial when a lesson was shown after a classified failure.
  * @param {Array} list
- * @param {{tool:string, failed:boolean, actionType?:string|null, lessonShown?:boolean, at?:number}} obs
+ * @param {{tool:string, failed:boolean, actionType?:string|null, lessonShown?:boolean, arm?:string, at?:number}} obs
  * @returns {{list:Array, closed:object|null, opened:object|null}}
  */
 export function recordToolOutcome(list, obs) {
@@ -65,8 +65,10 @@ export function recordToolOutcome(list, obs) {
   }
 
   if (failed && actionType && obs && obs.lessonShown) {
+    // ★P612：arm 来自调用方实际分到的渲染臂；未传时保持 P609 的旧臂名（默认行为不变）。
+    const arm = (obs && typeof obs.arm === 'string' && obs.arm.trim()) ? obs.arm.trim() : AUTO_ARM;
     const r2 = openTrial(out, {
-      kind: AUTO_KIND, ctx: actionType, arm: AUTO_ARM, episode: tool,
+      kind: AUTO_KIND, ctx: actionType, arm: arm, episode: tool,
       claim: 'lesson shown after ' + actionType + '; next same-tool action succeeds',
       metric: 'next-action-success', at: at
     });
