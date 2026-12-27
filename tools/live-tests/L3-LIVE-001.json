@@ -1,0 +1,72 @@
+{
+  "id": "L3-LIVE-001",
+  "version": 1,
+  "kind": "pre-registered live effect test",
+  "registeredAt": "2026-12-27T10:28:00.000Z",
+  "ledgerProblem": "P617",
+  "question": "After a classified tool failure with a shown trigger lesson, does the compact lesson change the probability that the next action of the same tool succeeds, relative to the full lesson?",
+  "hypothesis": {
+    "direction": "one-sided superiority of the challenger",
+    "h1": "P(next-action success | lesson-compact) > P(next-action success | lesson-full) in primaryContext",
+    "h0": "P(next-action success | lesson-compact) <= P(next-action success | lesson-full) in primaryContext"
+  },
+  "primaryContext": "pwsh-inline-fail",
+  "primaryContextNote": "The failure classifier assigns pwsh-inline-fail to any shell tool result whose last three lines carry a non-zero [exit code: N]. The trigger lesson for this context is P027-M17.",
+  "arms": {
+    "champion": "lesson-full",
+    "challenger": "lesson-compact"
+  },
+  "armsNote": "Registered in policy.arms before any data was collected (P612). The only difference between the two renderings is the evidence line: lesson-compact renders one line per trigger with the lesson text and sediment id and omits the evidence line.",
+  "assignment": "chooseLessonArm: deterministic 80/20 by hash of failure class|tool|time; unchanged during the window",
+  "outcome": {
+    "kind": "auto-lesson",
+    "provenance": "test",
+    "settledOnly": true,
+    "sources": ["tool", "recurrence"],
+    "metric": "trial.value: 1 when the next action of the same tool succeeds, 0 when it fails",
+    "note": "Operational next-same-tool-action success; not a proof that the specific failure was repaired."
+  },
+  "analysis": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "correction": "Bonferroni over challengers: alphaAdj = alpha / comparisons = 0.05",
+    "minPerArm": 15,
+    "function": "shouldPromote (engine/modules/bandit.mjs)",
+    "gates": [
+      "settled n >= 15 per arm",
+      "posterior mean of challenger > posterior mean of champion",
+      "one-sided pooled z >= normalInv(1 - alphaAdj)",
+      "P(challenger better) >= 1 - alphaAdj"
+    ],
+    "singleLook": true
+  },
+  "window": {
+    "opensWhen": "trialProvenance is switched to test after this protocol is committed",
+    "maxWindowEnd": "2027-01-26T10:28:00.000Z",
+    "inclusion": "kind=auto-lesson, provenance=test, ctx=primaryContext, arm in {champion, challenger}, registeredAt <= trial.at <= maxWindowEnd, settled",
+    "closesWhen": "both arms reach minPerArm settled eligible trials; or maxWindowEnd; or the user closes the window early"
+  },
+  "stopping": {
+    "ready": "both arms have at least 15 settled eligible trials",
+    "interimPolicy": "counts only; no by-arm win/loss readout and no gate calculation before ready",
+    "earlyClose": "if the window closes before ready, report inconclusive: no promotion inference"
+  },
+  "exclusions": [
+    "manual trials (kind != auto-lesson)",
+    "natural-provenance trials",
+    "open trials",
+    "other failure contexts",
+    "arms other than lesson-full and lesson-compact",
+    "trials opened before registeredAt or after maxWindowEnd"
+  ],
+  "scope": "Isolated test evidence only. P614 excludes test-provenance trials from mpm_policy promotion statistics, so a passed gate here is a test verdict and not a policy change. Actual promotion still requires natural-provenance counts through mpm_policy promote.",
+  "knownRisks": [
+    "pwsh-inline-fail is assigned to any shell non-zero exit, not only quoting or escaping failures",
+    "outcome is next same-tool action success, an operational proxy",
+    "80/20 assignment makes the challenger arm sparse; the n=15 floor has low power (P613/P614)",
+    "the same agent knows the hypothesis and can see the displayed lesson form; behavior is not blinded",
+    "non-stationarity and carryover across trials",
+    "no manufacturing of failures to fill n (P613)"
+  ],
+  "report": "node tools/live-test-report.mjs --ledger <path to flywheel.json>"
+}
