@@ -1,6 +1,6 @@
 # 引擎模块结构（2026-12-27 实测）
 
-> 状态：当前快照，取自 `b00f646` 之后的工作树。行数按 UTF-8 行计。
+> 状态：当前快照，取自 `b00f646` 之后的工作树。行数按文件物理行计（含空行）。
 > 旧版（2026-09-06「P079 重构 · 十轮达成态」）已过时，其原文要点保留在文末「历史快照」。
 
 ## 入口与挂载
@@ -34,64 +34,64 @@
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
-| `state.mjs` | 541 | 状态生命周期：`persist`、`ensureLoaded`、沉积根解析与迁移、旧字段回填（含 settled 迁移） |
-| `core.mjs` | 87 | 纯逻辑：`buildSnapshot`、`directiveText`、`fmtProblem` |
-| `util.mjs` | 39 | 常量与纯工具：阶段名、`phiOf`、`bigrams`、`revisionOf`、`relAgo` |
-| `tools.mjs` | 1603 | `makeTools(deps)`：`mkTool` 工厂 + 25 个 `mpm_*` 工具处理器与参数校验 |
-| `i18n.mjs` | 896 | 输出层语言切换：工具名与参数的英文词条；认知遗体不翻译 |
-| `events.mjs` | 188 | 事件面：`tools/result` 监听、`inbox` 与会话启动感知（`agent/created`）、巡检定时器调度 |
-| `events-log.mjs` | 104 | 事件日志：增量、可回放的 `events.jsonl` |
+| `state.mjs` | 559 | 状态生命周期：`persist`、`ensureLoaded`、沉积根解析与迁移、旧字段回填（含 settled 迁移） |
+| `core.mjs` | 90 | 纯逻辑：`buildSnapshot`、`directiveText`、`fmtProblem` |
+| `util.mjs` | 44 | 常量与纯工具：阶段名、`phiOf`、`bigrams`、`revisionOf`、`relAgo` |
+| `tools.mjs` | 1624 | `makeTools(deps)`：`mkTool` 工厂 + 25 个 `mpm_*` 工具处理器与参数校验 |
+| `i18n.mjs` | 912 | 输出层语言切换：工具名与参数的英文词条；认知遗体不翻译 |
+| `events.mjs` | 195 | 事件面：`tools/result` 监听、`inbox` 与会话启动感知（`agent/created`）、巡检定时器调度 |
+| `events-log.mjs` | 110 | 事件日志：增量、可回放的 `events.jsonl` |
 
 ### 提示、检索与行动知识
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
-| `selfsnap.mjs` | 297 | 动态自我快照渲染：在轮身份、记忆、因材施教、检索、效价、议程、采用回流、运行期自陈 |
-| `retrieval.mjs` | 128 | 检索小脑：bigram 相似度双通道（沉积索引缓存 + 已结题语料现算） |
-| `retrieval-weights.mjs` | 95 | 检索三项加权：相关性、新近度、重要性（可复跑度量在 `rank-eval`） |
-| `rank-eval.mjs` | 119 | 以 adopt 为真值的排序度量，判断加权是否把有用沉积排上来 |
-| `sediment-index.mjs` | 80 | 离线词面索引的构建与校验（`.mpm/index/sediments.json`） |
-| `sediment-status.mjs` | 81 | 沉积状态：`active / superseded / refuted`（纯函数） |
-| `sediment-enrich.mjs` | 86 | 富化侧车：给旧沉积追加检索关键词与别名，不改原文 |
-| `triggers.mjs` | 199 | 动作级失败教训：`failureToAction`、`lookUp`、`renderTrigger`（完整/紧凑）、`chooseLessonArm` |
-| `preaction.mjs` | 83 | 行动前检索规则表的规范化与判定（`allow / hint / ask / deny`） |
+| `selfsnap.mjs` | 299 | 动态自我快照渲染：在轮身份、记忆、因材施教、检索、效价、议程、采用回流、运行期自陈 |
+| `retrieval.mjs` | 134 | 检索小脑：bigram 相似度双通道（沉积索引缓存 + 已结题语料现算） |
+| `retrieval-weights.mjs` | 103 | 检索三项加权：相关性、新近度、重要性（可复跑度量在 `rank-eval`） |
+| `rank-eval.mjs` | 123 | 以 adopt 为真值的排序度量，判断加权是否把有用沉积排上来 |
+| `sediment-index.mjs` | 87 | 离线词面索引的构建与校验（`.mpm/index/sediments.json`） |
+| `sediment-status.mjs` | 87 | 沉积状态：`active / superseded / refuted`（纯函数） |
+| `sediment-enrich.mjs` | 91 | 富化侧车：给旧沉积追加检索关键词与别名，不改原文 |
+| `triggers.mjs` | 219 | 动作级失败教训：`failureToAction`、`lookUp`、`renderTrigger`（完整/紧凑）、`chooseLessonArm` |
+| `preaction.mjs` | 89 | 行动前检索规则表的规范化与判定（`allow / hint / ask / deny`） |
 
 ### 治理、节律与度量
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
 | `guard.mjs` | 21 | 边界硬门禁：账外调用阈值阻断（M2 总账原则） |
-| `hits.mjs` | 265 | 命中回流：记录命中与判决、`dispose` 清账、未处置统计 |
-| `agenda.mjs` | 169 | 内生议程（L0→L2）：由账本状态生成工作建议——零引用沉积、未清命中、陈旧题等 |
-| `agenda-weights.mjs` | 103 | 议程权重的唯一真源与贡献占比诊断 |
-| `patrol.mjs` | 260 | 巡检主体：20 分钟清点、陈旧检测、A_k、宪法复审与落盘 |
-| `heartbeat.mjs` | 102 | 生命体征卡：把散在各模块的量合成一张卡 |
-| `rhythm.mjs` | 116 | 节律自我设定：陈旧阈值、发动节流、静默时段（有界、可见、可回退） |
-| `runstamp.mjs` | 213 | 运行期自陈：发现引擎文件清单、记录 `bootAt`/PID、评估「陈旧运行」 |
-| `valence.mjs` | 49 | R1 效价账本：事件到效价的映射与指数衰减和 |
-| `awareness.mjs` | 181 | 意识代理指标面板：只报告可测项，不主张意识 |
-| `rot-metrics.mjs` | 127 | 按年龄分层的兑现率（度量记忆腐坏） |
+| `hits.mjs` | 281 | 命中回流：记录命中与判决、`dispose` 清账、未处置统计 |
+| `agenda.mjs` | 179 | 内生议程（L0→L2）：由账本状态生成工作建议——零引用沉积、未清命中、陈旧题等 |
+| `agenda-weights.mjs` | 109 | 议程权重的唯一真源与贡献占比诊断 |
+| `patrol.mjs` | 264 | 巡检主体：20 分钟清点、陈旧检测、A_k、宪法复审与落盘 |
+| `heartbeat.mjs` | 113 | 生命体征卡：把散在各模块的量合成一张卡 |
+| `rhythm.mjs` | 125 | 节律自我设定：陈旧阈值、发动节流、静默时段（有界、可见、可回退） |
+| `runstamp.mjs` | 227 | 运行期自陈：发现引擎文件清单、记录 `bootAt`/PID、评估「陈旧运行」 |
+| `valence.mjs` | 55 | R1 效价账本：事件到效价的映射与指数衰减和 |
+| `awareness.mjs` | 197 | 意识代理指标面板：只报告可测项，不主张意识 |
+| `rot-metrics.mjs` | 133 | 按年龄分层的兑现率（度量记忆腐坏） |
 
 ### 双向共同演化与账目
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
-| `principal.mjs` | 168 | 委托人的思考方式：条目存储、时间戳覆盖、`consultPrincipal` 判决 |
-| `unknowns.mjs` | 112 | 未核清单：只提示、永不拦；核销必须带证据 |
-| `dissent.mjs` | 143 | 异议账：代理对用户的有根据的反对（未回应 / 已关闭） |
-| `revisions.mjs` | 103 | 修订账：双方立场的旧→新留痕 |
-| `adopt.mjs` | 111 | 采用账：动手前检索并真的采用沉积，必填 `forWhat` 与反事实 `withoutIt` |
-| `promise.mjs` | 250 | 承诺-履行求值：`awakenWhen` 的 `after:/cites:/epsilon:/exists:/user:reply` 可机械求值 |
-| `unforeseen.mjs` | 75 | 意外与类型账（`.mpm/unforeseen.json`） |
+| `principal.mjs` | 176 | 委托人的思考方式：条目存储、时间戳覆盖、`consultPrincipal` 判决 |
+| `unknowns.mjs` | 121 | 未核清单：只提示、永不拦；核销必须带证据 |
+| `dissent.mjs` | 154 | 异议账：代理对用户的有根据的反对（未回应 / 已关闭） |
+| `revisions.mjs` | 112 | 修订账：双方立场的旧→新留痕 |
+| `adopt.mjs` | 119 | 采用账：动手前检索并真的采用沉积，必填 `forWhat` 与反事实 `withoutIt` |
+| `promise.mjs` | 257 | 承诺-履行求值：`awakenWhen` 的 `after:/cites:/epsilon:/exists:/user:reply` 可机械求值 |
+| `unforeseen.mjs` | 82 | 意外与类型账（`.mpm/unforeseen.json`） |
 
 ### L3 外循环
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
-| `trials.mjs` | 145 | 试次账本：一次选择 ↔ 一个外生结果；只收 `user / verifier / tool / recurrence` |
-| `bandit.mjs` | 291 | 策略臂算术：`assignArm`、`posterior`、Thompson 采样、`shouldPromote`（显式 α + Bonferroni 四门）、`shouldAdoptNonInferior`（非劣效） |
-| `verifiers.mjs` | 81 | 冻结 SHA-256 验收器：规范化、摘要、`checkFrozen` |
-| `auto-trials.mjs` | 73 | 自动试次：失败展示教训时开、下一次同工具动作结算 |
+| `trials.mjs` | 155 | 试次账本：一次选择 ↔ 一个外生结果；只收 `user / verifier / tool / recurrence` |
+| `bandit.mjs` | 310 | 策略臂算术：`assignArm`、`posterior`、Thompson 采样、`shouldPromote`（显式 α + Bonferroni 四门）、`shouldAdoptNonInferior`（非劣效） |
+| `verifiers.mjs` | 88 | 冻结 SHA-256 验收器：规范化、摘要、`checkFrozen` |
+| `auto-trials.mjs` | 81 | 自动试次：失败展示教训时开、下一次同工具动作结算 |
 
 ## 钩子与数据流
 
