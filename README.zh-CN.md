@@ -43,7 +43,7 @@ node --test        # 或：npm test
 
 ## 工作原理
 
-账本以 `file://` 网址的形式挂在 [DSH](https://github.com/deepseek-ai/dsh) 组合配置的一行里，不启动独立进程。它在助手与使用者之间维护四类记录：
+账本以自描述 bundle 或 `file://` 网址的形式挂在 [DSH](https://github.com/deepseek-ai/dsh) 里（前者是包根 `cordis.patch.yml` 加 `package.json` 的 `dsh.bundle.patch`，后者是组合配置的一行），不启动独立进程。它在助手与使用者之间维护四类记录：
 
 | 记录 | 内容 |
 | --- | --- |

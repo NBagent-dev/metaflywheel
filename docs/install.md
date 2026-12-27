@@ -2,13 +2,13 @@
 
 **English** · [简体中文](install.zh-CN.md)
 
-MetaFlywheel is not a standalone npm package. It is a host plugin that loads through a composition line in [DSH (DeepSeek Harness)](https://github.com/deepseek-ai/dsh) via a `file://` URL. Installation has three steps, and the first one does not need the host.
+MetaFlywheel is a host plugin for [DSH (DeepSeek Harness)](https://github.com/deepseek-ai/dsh), not a standalone application. It supports two mounting forms: a self-describing DSH bundle (the package root `cordis.patch.yml` declared in `package.json` under `dsh.bundle.patch`) and a direct `file://` composition line. The steps below cover the `file://` form; the bundle form is described under "Installing as a DSH bundle".
 
 ## Prerequisites
 
 | Required | Notes |
 | --- | --- |
-| A DSH host | the `dsh` command must be available. This repository is verified on `0.2.1-rc.2`; other versions may differ in the tool contract, see Troubleshooting |
+| A DSH host | the `dsh` command must be available. This repository is verified on `0.4.0-rc.1` at the time of writing; other versions may differ in the tool contract, see Troubleshooting |
 | Node.js 18+ | used only to run the test suite; the engine runs inside the host process |
 | A writable `~/.dsh/mpm/` | where the composition-line patch file lives |
 
@@ -60,6 +60,20 @@ After the restart, the **runtime line** appears in the assembled prompt:
 | The line, but saying "⚠ stale runtime" | the on-disk engine is newer than the running one | restart once more |
 | No such line | the engine was not loaded | check the path and indentation from step 2 |
 | The line, but no self-snapshot block | loaded, but prompt assembly failed | check the host log for output prefixed `[mpm]` |
+
+## Installing as a DSH bundle
+
+The repository is also a self-describing DSH bundle (since v0.1.1). `package.json` declares `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`, exports `./cordis.patch.yml` and `./package.json`, and `cordis.patch.yml` inserts the `mpm-flywheel` row whose `name` is the package name `metaflywheel`. A host composing bundles resolves that name through the package main `engine/host.js` — the same module loaded by a `file://` mount. The same package therefore supports both forms.
+
+Install the package into a profile through the host's plugin manager, which forwards the remaining arguments to pnpm in that profile directory:
+
+```bash
+dsh plugin --profile <name> add <package-or-local-path>
+```
+
+Confirm that the package name is present in the profile manifest's ordered `dsh.profile.bundles` list, then restart the host. `dsh --dump-config` prints the composed tree, including the `mpm-flywheel` insertion. The `file://` method above remains supported and is useful when the host plugin manager is not available.
+
+Discovery status at the time of writing: the repository carries the GitHub topic `dsh-plugin` (the index used by DSH community listings), and the `metaflywheel` name is not published on the npm registry. Install from a local checkout or a git source. Host versions differ in their plugin manager; the exact forwarding arguments follow the host's CLI reference.
 
 ## Updating
 

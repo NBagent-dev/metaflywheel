@@ -109,12 +109,12 @@
 ## P032（2 条）
 
 - **P032-M21** — 单用户插件→开源仓库打包契约：命名决策/五原则/冒烟测试设计/发布复检清单 · 被引用 1 次
-- **P032-M22** — 本机 GitHub 发布通路契约：ssh.github.com:443 唯一可行通路与 ssh config BOM 陷阱
+- **P032-M22** — 本机 GitHub 发布通路契约：ssh.github.com:443 唯一可行通路与 ssh config BOM 陷阱 · 被引用 1 次
 
 ## P034（3 条）
 
-- **P034-M23** — DSH 官方插件 bundle 契约：三件套（包根 patch + dsh.bundle 字段 + bundles 列表）与安装流
-- **P034-M24** — DSH 第三方插件生态地图：索引机制=GitHub topic dsh-plugin + 四种发布形态 + 621 仓库样本惯例
+- **P034-M23** — DSH 官方插件 bundle 契约：三件套（包根 patch + dsh.bundle 字段 + bundles 列表）与安装流 · 被引用 1 次
+- **P034-M24** — DSH 第三方插件生态地图：索引机制=GitHub topic dsh-plugin + 四种发布形态 + 621 仓库样本惯例 · 被引用 1 次
 - **P034-M25** — bundle 契约细则补遗：bundles 节点位置 + overlay 顶层数组 + dump-config 零风险验证法
 
 ## P040（1 条）

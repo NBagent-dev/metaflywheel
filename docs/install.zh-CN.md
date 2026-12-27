@@ -2,13 +2,13 @@
 
 [English](install.md) · **简体中文**
 
-MetaFlywheel 不是独立的 npm 包，而是一个宿主插件：它在 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai/dsh) 的组合行上以 `file://` 方式加载。安装分三步，其中第一步不需要宿主。
+MetaFlywheel 是 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai/dsh) 的宿主插件，不是独立应用。它支持两种挂载形态：自描述的 DSH bundle（包根 `cordis.patch.yml`，由 `package.json` 的 `dsh.bundle.patch` 声明），以及 `file://` 组合行。下面三步介绍 `file://` 形态；bundle 形态见「以 DSH bundle 安装」。
 
 ## 前置条件
 
 | 需要 | 说明 |
 | --- | --- |
-| DSH 宿主 | `dsh` 命令可用。本仓库在 `0.2.1-rc.2` 上验证；其他版本可能契约不同，见文末「故障排查」 |
+| DSH 宿主 | `dsh` 命令可用。本仓库在撰写时于 `0.4.0-rc.1` 上验证；其他版本可能契约不同，见文末「故障排查」 |
 | Node.js 18+ | 只用于运行测试；引擎本身在宿主进程内运行 |
 | 可写的 `~/.dsh/mpm/` | 组合行补丁文件所在目录 |
 
@@ -60,6 +60,20 @@ node --test
 | 该行，但显示「⚠ 陈旧运行」 | 磁盘上的引擎比正在运行的更新 | 再重启一次 |
 | 没有该行 | 引擎未被加载 | 检查第 2 步的路径与缩进 |
 | 有该行，但没有自我快照段 | 引擎加载了，装配阶段失败 | 查宿主日志中 `[mpm]` 前缀的输出 |
+
+## 以 DSH bundle 安装
+
+本仓库同时是一个自描述的 DSH bundle（自 v0.1.1 起）。`package.json` 声明 `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`，导出 `./cordis.patch.yml` 与 `./package.json`，而 `cordis.patch.yml` 插入的 `mpm-flywheel` 行，其 `name` 就是包名 `metaflywheel`。宿主在组合 bundles 时会经包 main `engine/host.js` 解析这个名字——也就是 `file://` 挂载加载的同一个模块。因此同一个包支持两种形态。
+
+通过宿主插件管理器把包安装进某个 profile（其余参数转发给该 profile 目录里的 pnpm）：
+
+```bash
+dsh plugin --profile <name> add <package-or-local-path>
+```
+
+确认包名已在该 profile manifest 的有序 `dsh.profile.bundles` 列表中，然后重启宿主。`dsh --dump-config` 会打印组合树，其中包含 `mpm-flywheel` 的插入行。上面的 `file://` 方法继续受支持，适用于没有宿主插件管理器的场合。
+
+撰写时的发现状态：仓库已带 GitHub topic `dsh-plugin`（DSH 社区列表使用的索引），而 `metaflywheel` 这个名字尚未发布到 npm registry。安装源请使用本地检出或 git 源。不同宿主版本的插件管理器参数可能不同，具体转发参数以宿主 CLI 参考为准。
 
 ## 更新
 

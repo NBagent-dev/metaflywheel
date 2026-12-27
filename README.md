@@ -43,7 +43,7 @@ This is a plugin, not a standalone application: it requires a host to run in. Mo
 
 ## How it works
 
-The ledger attaches to a single line of a [DSH](https://github.com/deepseek-ai/dsh) composition config as a `file://` URL. No separate process is started. Four record types are maintained between the assistant and its user:
+The ledger mounts in [DSH](https://github.com/deepseek-ai/dsh) either as a self-describing bundle or as a single composition line with a `file://` URL. No separate process is started. Four record types are maintained between the assistant and its user:
 
 | Record | Content |
 | --- | --- |
