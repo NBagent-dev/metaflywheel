@@ -1990,7 +1990,7 @@
 
 ## P618（1 条）
 
-- **P618-M512** — L3-LIVE-002 受控任务批：compact 教训通过非劣效且短 56%（shouldAdoptNonInferior + 冻结 verifier + 平衡分派）
+- **P618-M512** — L3-LIVE-002 受控任务批：compact 教训通过非劣效且短 56%（shouldAdoptNonInferior + 冻结 verifier + 平衡分派） · 被引用 1 次
 
 ## P619（1 条）
 

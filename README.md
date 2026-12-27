@@ -43,16 +43,18 @@ This is a plugin, not a standalone application: it requires a host to run in. Mo
 
 ## How it works
 
-The ledger mounts in [DSH](https://github.com/deepseek-ai/dsh) either as a self-describing bundle or as a single composition line with a `file://` URL. No separate process is started. Four record types are maintained between the assistant and its user:
+The ledger mounts in [DSH](https://github.com/deepseek-ai/dsh) either as a self-describing bundle or as a single composition line with a `file://` URL. No separate process is started and no model weight is changed. The running engine is the host's composition row (`engine/host.js` plus the modules under `engine/modules/`).
+
+At every prompt assembly the host receives two pieces from the engine: a fixed methodology section and a self snapshot rebuilt from the ledger (open problems, memories, adoption records, agenda, runtime stamp). A family of `mpm_*` tools drives the rest: the six-stage lifecycle, deposits and indexes, the two-way ledgers, and trials and policy arms.
 
 | Record | Content |
 | --- | --- |
 | Debt | work that was declared and has not been completed |
 | Criterion | the checkable condition under which the work counts as finished |
 | Lesson | a mistake that occurred, described by its shape rather than its moral |
-| Boundary | what has been explicitly written down as out of scope |
+| Deposit | an immutable, reusable conclusion written at convergence: a structured entry in the ledger plus a markdown file under `.mpm/deposits/` |
 
-Retrieval is event-triggered rather than self-triggered. The assistant does not decide to consult its memory; a failing tool, a missing path or a malformed ID causes the relevant record to be included in the same tool return.
+Retrieval is event-triggered rather than self-triggered. The assistant does not decide to consult its memory; a failing tool, a missing path or a malformed ID causes the relevant record to be included in the same tool return. A pre-execute hook consults the recorded thinking of the user, the unverified list and the pre-action rules; a post-execute hook classifies a failed tool, injects the matching lesson and lets an automatic trial open or close on the next tool action. A twenty-minute patrol evaluates stale items, promises, the agenda and the valence ledger. The hooks are fail-open: a broken hook degrades, and does not block the host's tool chain.
 
 ## The loop and its gates
 
@@ -69,17 +71,48 @@ Each stage has a gate that can refuse the transition:
 
 A ledger whose only reachable output is "success" cannot be audited. Every gate above exists so that a failed step has a defined place to be stopped, including the engine's own.
 
+## Outside the weights: trials, arms, frozen checks
+
+Everything above changes what the model sees. The outer loop adds a second question: did the change help when an outcome was measured outside the model's own report? This is the L3 layer. It is deliberately narrow and it does not train weights.
+
+| Piece | What it is | Where it lives |
+| --- | --- | --- |
+| Trial ledger | one choice paired with one exogenous outcome (`user`, `verifier`, `tool`, `recurrence`); self-report is rejected | `mpm_trial`, `engine/modules/trials.mjs` |
+| Policy arms | at most four variants of one knob; the first is the incumbent; deterministic 80/20 assignment; promotion requires at least fifteen settled trials per arm, a higher posterior mean, a one-sided z gate at α = 0.05 Bonferroni-corrected over challengers, and P(better) above the adjusted level | `mpm_policy`, `engine/modules/bandit.mjs` |
+| Automatic exposure and settlement | a classified failure with a shown lesson opens a trial; the next action of the same tool closes it (success 1, failure 0, recurrence if the same failure repeats) | the post-execute hook, `engine/modules/auto-trials.mjs` |
+| Frozen verifier | SHA-256 of expected files is fixed before a task starts; later tampering is detectable | `engine/modules/verifiers.mjs` |
+| Test provenance | `mpm_trial action=mode provenance=test` marks automatic trials as test; they remain auditable and are excluded from policy statistics | `mpm_trial` |
+
+The arms that exist today change one surface only: the length of the lesson injected after a failure. On the `edit-blocked` trigger the full form is 188 characters and the compact form is 82 characters. A controlled, pre-registered task batch (the L3-LIVE-002 protocol under `tools/live-tests/`; sixty edit tasks, thirty per arm, frozen SHA-256 checks) finished with every task successful in both arms. The Agresti–Caffo adjusted lower bound was −0.0715 against a non-inferiority margin of −0.10, and the compact arm used 56% fewer characters per lesson. The report status is `ready-non-inferior`.
+
+Adoption is not automatic: the policy arms remain `["lesson-full", "lesson-compact"]` until an explicit step changes them. The limits are part of the claim: the batch is controlled editing, both arms sit at the ceiling, the same agent is worker and keeper of the verifier, and the test is not blind. It is evidence about this task family, not about natural failure streams. The design and its boundaries are in [docs/l3-external-loop.md](docs/l3-external-loop.md).
+
+## The ledger runs both ways
+
+The record is not only about the assistant. Some entries describe the other side and the movement between the two sides: what the user said and how it changed, what the agent has not verified, and where the agent disagreed with the user.
+
+| Record | Content | Entry point |
+| --- | --- | --- |
+| Principal | the user's recorded way of thinking: original words, the occasion and what they constrain; stored only after explicit confirmation; a newer entry on the same object overrides an older one | `mpm_principal` |
+| Unknowns | items marked as not verified: they surface before related work, never block it, and closing one requires evidence | `mpm_unknown` |
+| Dissent | a grounded objection from the agent (stance, grounds, alternative, falsifier) with a user decision: accepted, overridden, compromised or withdrawn | `mpm_dissent` |
+| Revision | old and new positions on both sides with the trigger; a principal override and an arm promotion are written here automatically | `mpm_revision` |
+| Adoption | a deposit was actually used before a decision changed; the use and the counterfactual `withoutIt` are required, and only adoptions count for the loop rate | `mpm_adopt` |
+| Promise | an `awakenWhen` condition that can be evaluated by machine (`after:`, `cites:`, `epsilon:`, `exists:`, `user:reply`); a wish that cannot be evaluated never wakes the system | patrol, `engine/modules/promise.mjs` |
+
+None of these silently overrides the user. A principal entry produces a hint or an ask, not a deny. A belief that looks obsolete can be challenged, and the challenge is recorded rather than obeyed. The full description is in [docs/co-evolution.md](docs/co-evolution.md).
+
 ## What can be verified
 
-Three checking layers are in place, each able to detect what the previous layer cannot.
+Three checking layers are in place, each able to detect what the previous layer cannot. The judges are plain Node files with no network, database or service dependency; CI runs the bundle-contract checks and the full `node --test` suite on Node 20 and Node 22 for every push and pull request.
 
 | Layer | Checker | Trigger |
 | --- | --- | --- |
-| Documentation agrees with the filesystem | `test/audit-consistency.mjs` | every `node --test` |
+| Documentation agrees with the filesystem | `test/audit-consistency.mjs` and the documentation judges | every `node --test` |
 | The filesystem agrees with the repository | `tools/pre-commit` | every `git commit` |
 | The repository agrees with a fresh checkout | CI runs `node --test` on a clean clone | every push |
 
-The claim specific to this repository is also checkable without trusting the author. Every commit message carries an ID; each ID is a deposit; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later. Any ID from any commit can be followed to its deposit through [docs/ledger.md](docs/ledger.md).
+The claim specific to this repository is also checkable without trusting the author. Commit messages name the problem they serve (for example `P618`); a converged problem has one or more deposits; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later. Any ID can be followed to its deposit through [docs/ledger.md](docs/ledger.md).
 
 ## Current position
 
@@ -89,12 +122,12 @@ The roadmap separates the objective into four faults. The order is fixed: contin
 | --- | --- | --- |
 | ① Measurement | `delta`, `epsilon`, `S`, `A_k` without objective proxies | partial: `delta` and `epsilon` are self-reported; the proxy count changes and is read from the engine snapshot rather than restated here |
 | ② Continuity | from running-on-call to running-continuously | crossed: patrol runs, with rhythm, throttle and quiet hours implemented |
-| ③ Autonomy | given continuity, originating problems without a request | not crossed: patrol does not originate problems, and the level of wanting does not exist |
+| ③ Autonomy | given continuity, originating problems without a request | partial: a rule-driven endogenous agenda can fire a turn without a user message (L2), under guards for recent activity, throttle and quiet hours, with every firing logged and revocable; there is no preference-level wanting (L3) |
 | ④ Multi-subject | long term | not started |
 
-The largest open gap is item ③. The system wakes when asked. It can patrol on a schedule, but a patrol does not decide what to investigate. An endogenous-agenda mechanism exists and is driven by rules such as a stale record or an open debt, not by a preference.
+On item ③ the distinction matters. The engine does not wake only when asked: a patrol round or an event-time review can surface a stale record, an open debt or a crossing with an old deposit, and the engine may send itself a work instruction through the host. What is implemented is L2, an agenda derived from ledger state by rules. What is not implemented is L3, a level where the system wants something in its own right. No claim about that level is made.
 
-The completion condition for ③ is stated operationally: on a day with no user messages, the ledger still grows, and the growth is not the routine patrol record.
+The completion condition for ③ is stated operationally: on a day with no user messages, the ledger still grows, and the growth is not the routine patrol record. Rule-driven firings make that possible; the condition is not claimed as met here.
 
 ## Open gaps
 
@@ -102,11 +135,13 @@ Each item is read out of the ledger rather than listed as a wish.
 
 | Gap | State |
 | --- | --- |
-| Retrieval ranking | in progress; a single-term query does not clear the scorer threshold, so the normalisation `score = inter / eff`, where `eff` belongs to the deposit, is the actual bottleneck |
+| Retrieval ranking | lexical overlap remains the site; a three-factor weighting (relevance, recency, importance) was measured against the adoption record and did not improve ordering, so it stays outside |
 | Bare IDs inside source comments | not linked yet |
 | The paper is marked awaiting author sign-off | requires the author; the repository cannot do this itself |
-| `tools/pre-commit` is not tracked | by design: `.git/hooks` is local, installed once after cloning |
-| A recorded end-to-end run | the example above is prose; a recorded run would be stronger evidence |
+| The installed Git hook | local and untracked by design; the template `tools/pre-commit` is tracked and copied into place once after cloning |
+| A recorded end-to-end run | the example above is prose; the closest recorded run is the controlled L3-LIVE-002 task batch, not a natural failure stream |
+| `heartbeat.mjs` is not wired into the host | the module exists and is exercised by its own runner and tests, but no host path reads it; the development notes list it as a known gap |
+| Historical probes after the P616 move | five probes under `tools/probes/` still import sibling modules from the old directory and do not resolve where they now live; they are outside the host bundle and the test suite |
 
 ## Known issue: Gemini through a gateway returns 400
 
@@ -180,8 +215,8 @@ Reading the paper is not a prerequisite. Understanding internal IDs is not requi
 engine/            the engine (host plugin, no separate process)
   modules/         one module per file
 test/              four kinds of file, see below
-docs/              paper (draft), implementation notes, ID index
-tools/             pre-commit gate, probes, meters
+docs/              paper (draft), implementation notes, L3 and co-evolution designs, ID index
+tools/             pre-commit gate, probes, controlled task-batch harness, meters
 install/           mounting and deployment
 view/              optional visualisation
 ```
