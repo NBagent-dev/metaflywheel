@@ -257,3 +257,54 @@ export function shouldPromote(champion, challenger, opts) {
     minProb: round4(minProb)
   };
 }
+
+// ★P618：非劣效采用门（受控任务批 L3-LIVE-002 用）——不是「挑战者严格更好」，
+// 而是「挑战者不差于现任超过 margin」。方法：Agresti–Caffo 校正 Wald
+// （每臂各 +1 成功 +1 失败，避免零事件/全胜时 SE=0 的退化），单侧下界：
+//   diff = p̃_ch − p̃_c, SE = sqrt(p̃_c(1−p̃_c)/ñ_c + p̃_ch(1−p̃_ch)/ñ_ch)
+//   lower = diff − z(1−α/m)·SE；非劣效 iff 每臂 n ≥ minN 且 lower > −margin。
+export const DEFAULT_NI_MARGIN = 0.10;
+export const DEFAULT_NI_MIN_N = 30;
+
+export function shouldAdoptNonInferior(champion, challenger, opts) {
+  const o = Object.assign({ minN: DEFAULT_NI_MIN_N, margin: DEFAULT_NI_MARGIN }, opts || {});
+  const rawMargin = Number(o.margin);
+  const margin = (isFinite(rawMargin) && rawMargin > 0 && rawMargin < 1) ? rawMargin : DEFAULT_NI_MARGIN;
+  const rawM = (o.comparisons !== undefined && o.comparisons !== null) ? o.comparisons : o.familySize;
+  const comparisons = Math.max(1, Math.floor(Number(rawM) || 1));
+  const rawAlpha = Number(o.alpha);
+  const alpha = (isFinite(rawAlpha) && rawAlpha > 0 && rawAlpha < 1) ? rawAlpha : DEFAULT_ALPHA;
+  const alphaAdj = alpha / comparisons;
+  const zCrit = normalInv(1 - alphaAdj);
+  const c = posterior(champion && champion.wins, champion && champion.losses);
+  const ch = posterior(challenger && challenger.wins, challenger && challenger.losses);
+  const rawRate = function (p) { const n = p.n; return n > 0 ? p.wins / n : null; };
+  // Agresti–Caffo adjustment: add one success and one failure per arm.
+  const nc = c.n + 2, nch = ch.n + 2;
+  const pc = (c.wins + 1) / nc, pch = (ch.wins + 1) / nch;
+  const diff = pch - pc;
+  const se = Math.sqrt(pc * (1 - pc) / nc + pch * (1 - pch) / nch);
+  const lower = diff - zCrit * se;
+  const z = (diff + margin) / se;
+  const sample = c.n >= o.minN && ch.n >= o.minN;
+  const gates = { sample: sample, nonInferior: lower > -margin };
+  let nonInferior = true, reason = 'ok';
+  if (!sample) { nonInferior = false; reason = 'insufficient-sample'; }
+  else if (!gates.nonInferior) { nonInferior = false; reason = 'not-noninferior'; }
+  const rc = rawRate(c), rch = rawRate(ch);
+  return {
+    nonInferior: nonInferior, reason: reason, gates: gates,
+    n: { champion: c.n, challenger: ch.n },
+    rates: { champion: rc === null ? null : round4(rc), challenger: rch === null ? null : round4(rch) },
+    adjusted: { champion: round4(pc), challenger: round4(pch) },
+    diff: round4(diff),
+    se: round4(se),
+    lower: round4(lower),
+    z: round4(z),
+    margin: round4(margin),
+    alpha: round4(alpha),
+    alphaAdj: round4(alphaAdj),
+    comparisons: comparisons,
+    zCrit: round4(zCrit)
+  };
+}

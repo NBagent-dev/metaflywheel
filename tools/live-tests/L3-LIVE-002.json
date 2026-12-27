@@ -1,0 +1,609 @@
+{
+  "id": "L3-LIVE-002",
+  "version": 1,
+  "kind": "pre-registered controlled task-batch non-inferiority test",
+  "registeredAt": "2026-12-27T10:47:46.964Z",
+  "ledgerProblem": "P618",
+  "supersedes": "L3-LIVE-001",
+  "question": "Is the compact trigger lesson (same rule text, evidence line omitted) non-inferior to the full trigger lesson for verified task success on a controlled edit batch, and shorter in characters?",
+  "arms": {
+    "champion": "lesson-full",
+    "challenger": "lesson-compact"
+  },
+  "lessonContext": "edit-blocked",
+  "assignment": {
+    "type": "block-randomized balanced 1:1",
+    "seed": 20261227,
+    "blocks": 30,
+    "perArm": 30,
+    "note": "arm is fixed per task in taskBatch.tasks[].arm before any task is run; outcome-independent; 30 full / 30 compact"
+  },
+  "hypotheses": {
+    "nonInferiority": {
+      "h0": "p_compact <= p_full - margin",
+      "h1": "p_compact > p_full - margin",
+      "margin": 0.1
+    },
+    "cost": "compact rendered lesson is strictly shorter in characters than full (deterministic)"
+  },
+  "outcome": {
+    "type": "verified-task-success",
+    "source": "frozen SHA-256 verifier (verifiers.mjs / frozen-verifiers.json)",
+    "success": "LF-normalized final task file content equals the committed target; expectedSha256 pinned in this protocol and frozen before tasks run",
+    "failure": "any other file content after the worker finishes the task; missing file = failure"
+  },
+  "analysis": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "margin": 0.1,
+    "minPerArm": 30,
+    "singleLook": true,
+    "method": "Agresti-Caffo adjusted Wald (add 1 success + 1 failure per arm); one-sided lower bound = diff - z(1-alpha/m)*SE; non-inferior iff lower > -margin",
+    "function": "shouldAdoptNonInferior (engine/modules/bandit.mjs)",
+    "complete": "all 60 tasks must have a recorded verifier result; the runner hides per-arm outcomes until complete",
+    "decision": "adopt compact only if non-inferior and compactChars < fullChars; adoption is a separate explicit step, never automatic"
+  },
+  "cost": {
+    "metric": "characters of rendered lesson (deterministic)",
+    "context": "edit-blocked",
+    "fullChars": 188,
+    "compactChars": 82,
+    "savingChars": 106,
+    "tasksPerArm": 30,
+    "savingCharsPerArm": 3180
+  },
+  "window": {
+    "opensWhen": "after this protocol is committed; engine trialProvenance switched to test during the run and back to natural afterwards",
+    "maxWindowEnd": "2027-01-03T10:47:46.964Z",
+    "closesWhen": "all 60 tasks verified; or maxWindowEnd; or the user closes the window"
+  },
+  "taskBatch": {
+    "n": 60,
+    "seed": 20261227,
+    "note": "60 controlled edit tasks; 30 per arm; block-randomized pairs; targets and expected hashes fixed before running",
+    "tasks": [
+      {
+        "id": "T01",
+        "arm": "lesson-compact",
+        "file": "tasks/T01.txt",
+        "initial": "记录 T01\n状态: 草稿\n数值: 137\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 137」改为「数值: 1091」。",
+        "target": "记录 T01\n状态: 完成\n数值: 1091\n",
+        "expectedSha256": "78f003454e0f00f51328ed321771e1a56a0d58fb8aa394cd5a6f1f9a36fb74f3"
+      },
+      {
+        "id": "T02",
+        "arm": "lesson-full",
+        "file": "tasks/T02.txt",
+        "initial": "记录 T02\n阶段: 起草\n状态: 草稿\n数值: 174\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 174」改为「数值: 1182」。",
+        "target": "记录 T02\n阶段: 定稿\n状态: 完成\n数值: 1182\n",
+        "expectedSha256": "6e9f1a42d3b0a28d18ba1991311b45c38057696e65a2e423e1663f3dd9eb7bd4"
+      },
+      {
+        "id": "T03",
+        "arm": "lesson-compact",
+        "file": "tasks/T03.txt",
+        "initial": "记录 T03\n状态: 草稿\n数值: 211\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 211」改为「数值: 1273」。",
+        "target": "记录 T03\n状态: 完成\n数值: 1273\n",
+        "expectedSha256": "d0e8de81958bd2355eb23a13bda373632c4b47cab6113581062c972b2612e0a2"
+      },
+      {
+        "id": "T04",
+        "arm": "lesson-full",
+        "file": "tasks/T04.txt",
+        "initial": "记录 T04\n阶段: 起草\n状态: 草稿\n数值: 248\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 248」改为「数值: 1364」。",
+        "target": "记录 T04\n阶段: 定稿\n状态: 完成\n数值: 1364\n",
+        "expectedSha256": "feda0ddb9e82e8d974b390a8ccaab8c7d4bd71056fcdd4b1a95db92b077fe529"
+      },
+      {
+        "id": "T05",
+        "arm": "lesson-full",
+        "file": "tasks/T05.txt",
+        "initial": "记录 T05\n状态: 草稿\n数值: 285\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 285」改为「数值: 1455」。",
+        "target": "记录 T05\n状态: 完成\n数值: 1455\n",
+        "expectedSha256": "67d1c9eb9ace19b3f521ad5989462da7971fbb52e43c2fd8aa7a8debb5a0e5cd"
+      },
+      {
+        "id": "T06",
+        "arm": "lesson-compact",
+        "file": "tasks/T06.txt",
+        "initial": "记录 T06\n阶段: 起草\n状态: 草稿\n数值: 322\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 322」改为「数值: 1546」。",
+        "target": "记录 T06\n阶段: 定稿\n状态: 完成\n数值: 1546\n",
+        "expectedSha256": "29e5dfb1efe3f246a99f83d2f42e52486b2ac5259a81c4c6e72823724dbcade4"
+      },
+      {
+        "id": "T07",
+        "arm": "lesson-full",
+        "file": "tasks/T07.txt",
+        "initial": "记录 T07\n状态: 草稿\n数值: 359\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 359」改为「数值: 1637」。",
+        "target": "记录 T07\n状态: 完成\n数值: 1637\n",
+        "expectedSha256": "7da1ea0e46ebd49cb8b60528e7f8858e62b2221e64424881e39548a3bd5d6b37"
+      },
+      {
+        "id": "T08",
+        "arm": "lesson-compact",
+        "file": "tasks/T08.txt",
+        "initial": "记录 T08\n阶段: 起草\n状态: 草稿\n数值: 396\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 396」改为「数值: 1728」。",
+        "target": "记录 T08\n阶段: 定稿\n状态: 完成\n数值: 1728\n",
+        "expectedSha256": "2a80dd27f8138469f725c8c2f4accf337fe6434bc6db9386eb68b14ef8bd82ca"
+      },
+      {
+        "id": "T09",
+        "arm": "lesson-full",
+        "file": "tasks/T09.txt",
+        "initial": "记录 T09\n状态: 草稿\n数值: 433\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 433」改为「数值: 1819」。",
+        "target": "记录 T09\n状态: 完成\n数值: 1819\n",
+        "expectedSha256": "d9f9e45a5c08cfbbb006559e7a9624829766bf0239ce09079c19417b28da51f6"
+      },
+      {
+        "id": "T10",
+        "arm": "lesson-compact",
+        "file": "tasks/T10.txt",
+        "initial": "记录 T10\n阶段: 起草\n状态: 草稿\n数值: 470\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 470」改为「数值: 1910」。",
+        "target": "记录 T10\n阶段: 定稿\n状态: 完成\n数值: 1910\n",
+        "expectedSha256": "8a7404bd4c64ebeb55d46c22ff53e5afb0603d04255c263e0dd9f7e456398d67"
+      },
+      {
+        "id": "T11",
+        "arm": "lesson-compact",
+        "file": "tasks/T11.txt",
+        "initial": "记录 T11\n状态: 草稿\n数值: 507\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 507」改为「数值: 2001」。",
+        "target": "记录 T11\n状态: 完成\n数值: 2001\n",
+        "expectedSha256": "def15f252c34b333007e7ddef7a05bead1401ff646a1f7c3750f142e5eee6762"
+      },
+      {
+        "id": "T12",
+        "arm": "lesson-full",
+        "file": "tasks/T12.txt",
+        "initial": "记录 T12\n阶段: 起草\n状态: 草稿\n数值: 544\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 544」改为「数值: 2092」。",
+        "target": "记录 T12\n阶段: 定稿\n状态: 完成\n数值: 2092\n",
+        "expectedSha256": "56d62b9cb4b7d2844fa3d8064d55144bdc08ee907c4f89d738d7acd69678d899"
+      },
+      {
+        "id": "T13",
+        "arm": "lesson-full",
+        "file": "tasks/T13.txt",
+        "initial": "记录 T13\n状态: 草稿\n数值: 581\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 581」改为「数值: 2183」。",
+        "target": "记录 T13\n状态: 完成\n数值: 2183\n",
+        "expectedSha256": "c15cc630e6c93d5b7e26571a0462a0be956ee8b8a0eff19d799c8b49a5c5fa95"
+      },
+      {
+        "id": "T14",
+        "arm": "lesson-compact",
+        "file": "tasks/T14.txt",
+        "initial": "记录 T14\n阶段: 起草\n状态: 草稿\n数值: 618\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 618」改为「数值: 2274」。",
+        "target": "记录 T14\n阶段: 定稿\n状态: 完成\n数值: 2274\n",
+        "expectedSha256": "499dfec7ac404702c6616dcbfe555cea9a1df57a37202ec3f83273afd8e82788"
+      },
+      {
+        "id": "T15",
+        "arm": "lesson-compact",
+        "file": "tasks/T15.txt",
+        "initial": "记录 T15\n状态: 草稿\n数值: 655\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 655」改为「数值: 2365」。",
+        "target": "记录 T15\n状态: 完成\n数值: 2365\n",
+        "expectedSha256": "80762ab677a6dbc7234ee867e7c21071b216db8782d9f59c35bb05d743555394"
+      },
+      {
+        "id": "T16",
+        "arm": "lesson-full",
+        "file": "tasks/T16.txt",
+        "initial": "记录 T16\n阶段: 起草\n状态: 草稿\n数值: 692\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 692」改为「数值: 2456」。",
+        "target": "记录 T16\n阶段: 定稿\n状态: 完成\n数值: 2456\n",
+        "expectedSha256": "3d817654b141b10aaf87d968f6ca381947976c13d2fd45a5cfb6e4012323fefb"
+      },
+      {
+        "id": "T17",
+        "arm": "lesson-compact",
+        "file": "tasks/T17.txt",
+        "initial": "记录 T17\n状态: 草稿\n数值: 729\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 729」改为「数值: 2547」。",
+        "target": "记录 T17\n状态: 完成\n数值: 2547\n",
+        "expectedSha256": "c99f76c2e2f61cbf9614a5e2a88b0caa23e10b122cc2c8aa3f569a566dfcccd8"
+      },
+      {
+        "id": "T18",
+        "arm": "lesson-full",
+        "file": "tasks/T18.txt",
+        "initial": "记录 T18\n阶段: 起草\n状态: 草稿\n数值: 766\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 766」改为「数值: 2638」。",
+        "target": "记录 T18\n阶段: 定稿\n状态: 完成\n数值: 2638\n",
+        "expectedSha256": "03daa8a5a2fa9e5c4894112f93d05121b415ed5fcd1026ff1da90d4ac75145db"
+      },
+      {
+        "id": "T19",
+        "arm": "lesson-compact",
+        "file": "tasks/T19.txt",
+        "initial": "记录 T19\n状态: 草稿\n数值: 803\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 803」改为「数值: 2729」。",
+        "target": "记录 T19\n状态: 完成\n数值: 2729\n",
+        "expectedSha256": "d61c6c6d84215bbd3d05c2785eb5123127e327b54151646fb4a650b541fa31ec"
+      },
+      {
+        "id": "T20",
+        "arm": "lesson-full",
+        "file": "tasks/T20.txt",
+        "initial": "记录 T20\n阶段: 起草\n状态: 草稿\n数值: 840\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 840」改为「数值: 2820」。",
+        "target": "记录 T20\n阶段: 定稿\n状态: 完成\n数值: 2820\n",
+        "expectedSha256": "68a02cf832728b69d5cf5c25940d87ed82812c782561fff22c9047eef30c2cb3"
+      },
+      {
+        "id": "T21",
+        "arm": "lesson-full",
+        "file": "tasks/T21.txt",
+        "initial": "记录 T21\n状态: 草稿\n数值: 877\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 877」改为「数值: 2911」。",
+        "target": "记录 T21\n状态: 完成\n数值: 2911\n",
+        "expectedSha256": "3bebaa9f3ba50743a552392d3b6675e4bd3718ee6f69465f51c1ace8f1af0507"
+      },
+      {
+        "id": "T22",
+        "arm": "lesson-compact",
+        "file": "tasks/T22.txt",
+        "initial": "记录 T22\n阶段: 起草\n状态: 草稿\n数值: 114\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 114」改为「数值: 3002」。",
+        "target": "记录 T22\n阶段: 定稿\n状态: 完成\n数值: 3002\n",
+        "expectedSha256": "1d0f671c14525b845a48f407484969c10d9e62ba9ad92209c5bdf3204fe36c72"
+      },
+      {
+        "id": "T23",
+        "arm": "lesson-full",
+        "file": "tasks/T23.txt",
+        "initial": "记录 T23\n状态: 草稿\n数值: 151\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 151」改为「数值: 3093」。",
+        "target": "记录 T23\n状态: 完成\n数值: 3093\n",
+        "expectedSha256": "edc4ecf555e1de32f567379324269a64a5c210391a1f91b0e92a86bb43912bc5"
+      },
+      {
+        "id": "T24",
+        "arm": "lesson-compact",
+        "file": "tasks/T24.txt",
+        "initial": "记录 T24\n阶段: 起草\n状态: 草稿\n数值: 188\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 188」改为「数值: 3184」。",
+        "target": "记录 T24\n阶段: 定稿\n状态: 完成\n数值: 3184\n",
+        "expectedSha256": "86c49fce434c177863089b26fc22ccacb73f65c1af1170ea5303538fdd77df92"
+      },
+      {
+        "id": "T25",
+        "arm": "lesson-compact",
+        "file": "tasks/T25.txt",
+        "initial": "记录 T25\n状态: 草稿\n数值: 225\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 225」改为「数值: 3275」。",
+        "target": "记录 T25\n状态: 完成\n数值: 3275\n",
+        "expectedSha256": "aa2b2a9c604a602328c1f5628e0bd12d768e9622ba0b74a34c40fa54e6bd4743"
+      },
+      {
+        "id": "T26",
+        "arm": "lesson-full",
+        "file": "tasks/T26.txt",
+        "initial": "记录 T26\n阶段: 起草\n状态: 草稿\n数值: 262\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 262」改为「数值: 3366」。",
+        "target": "记录 T26\n阶段: 定稿\n状态: 完成\n数值: 3366\n",
+        "expectedSha256": "c828759ab290823b89924e2242b4a8991502c9b1fc83469c167b4a1888a88c3b"
+      },
+      {
+        "id": "T27",
+        "arm": "lesson-full",
+        "file": "tasks/T27.txt",
+        "initial": "记录 T27\n状态: 草稿\n数值: 299\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 299」改为「数值: 3457」。",
+        "target": "记录 T27\n状态: 完成\n数值: 3457\n",
+        "expectedSha256": "28f6787c1f449c24f503fbdc107aee018f3818337e4d7fe3fd1bb339664ee93f"
+      },
+      {
+        "id": "T28",
+        "arm": "lesson-compact",
+        "file": "tasks/T28.txt",
+        "initial": "记录 T28\n阶段: 起草\n状态: 草稿\n数值: 336\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 336」改为「数值: 3548」。",
+        "target": "记录 T28\n阶段: 定稿\n状态: 完成\n数值: 3548\n",
+        "expectedSha256": "5016c5d9174328ebef08ac3dced1b5153ee6fb6b17ade71051853d015ead02f3"
+      },
+      {
+        "id": "T29",
+        "arm": "lesson-compact",
+        "file": "tasks/T29.txt",
+        "initial": "记录 T29\n状态: 草稿\n数值: 373\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 373」改为「数值: 3639」。",
+        "target": "记录 T29\n状态: 完成\n数值: 3639\n",
+        "expectedSha256": "b7627217d7f849724c57456fdb67bdb06982f4928bef52e8c433db428ba3ceda"
+      },
+      {
+        "id": "T30",
+        "arm": "lesson-full",
+        "file": "tasks/T30.txt",
+        "initial": "记录 T30\n阶段: 起草\n状态: 草稿\n数值: 410\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 410」改为「数值: 3730」。",
+        "target": "记录 T30\n阶段: 定稿\n状态: 完成\n数值: 3730\n",
+        "expectedSha256": "080a6e90571f5ed146b32d9423870600e95b258fdab9c8e1c33f25b3128f18a4"
+      },
+      {
+        "id": "T31",
+        "arm": "lesson-compact",
+        "file": "tasks/T31.txt",
+        "initial": "记录 T31\n状态: 草稿\n数值: 447\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 447」改为「数值: 3821」。",
+        "target": "记录 T31\n状态: 完成\n数值: 3821\n",
+        "expectedSha256": "278c99def3d589d97d14cbb277d1bdb22a23ecebf1c207374bafa4833b9df40c"
+      },
+      {
+        "id": "T32",
+        "arm": "lesson-full",
+        "file": "tasks/T32.txt",
+        "initial": "记录 T32\n阶段: 起草\n状态: 草稿\n数值: 484\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 484」改为「数值: 3912」。",
+        "target": "记录 T32\n阶段: 定稿\n状态: 完成\n数值: 3912\n",
+        "expectedSha256": "36a80cad6f3f41e87318d43a72242de80895f6119798851bebb8e493cb32d8e0"
+      },
+      {
+        "id": "T33",
+        "arm": "lesson-full",
+        "file": "tasks/T33.txt",
+        "initial": "记录 T33\n状态: 草稿\n数值: 521\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 521」改为「数值: 4003」。",
+        "target": "记录 T33\n状态: 完成\n数值: 4003\n",
+        "expectedSha256": "f962c1b0b390a564ea3daa268801d4f0629819ffac46dbd0488099b63de06de4"
+      },
+      {
+        "id": "T34",
+        "arm": "lesson-compact",
+        "file": "tasks/T34.txt",
+        "initial": "记录 T34\n阶段: 起草\n状态: 草稿\n数值: 558\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 558」改为「数值: 4094」。",
+        "target": "记录 T34\n阶段: 定稿\n状态: 完成\n数值: 4094\n",
+        "expectedSha256": "496c6185d61a347407089f2002da4f912626a5ff3ae55b3497b58bd1a158a138"
+      },
+      {
+        "id": "T35",
+        "arm": "lesson-full",
+        "file": "tasks/T35.txt",
+        "initial": "记录 T35\n状态: 草稿\n数值: 595\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 595」改为「数值: 4185」。",
+        "target": "记录 T35\n状态: 完成\n数值: 4185\n",
+        "expectedSha256": "6209392245749ff75b5ad00a514c053f2f5f94d32ec266eaae690442b0fdb474"
+      },
+      {
+        "id": "T36",
+        "arm": "lesson-compact",
+        "file": "tasks/T36.txt",
+        "initial": "记录 T36\n阶段: 起草\n状态: 草稿\n数值: 632\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 632」改为「数值: 4276」。",
+        "target": "记录 T36\n阶段: 定稿\n状态: 完成\n数值: 4276\n",
+        "expectedSha256": "29031c5959951389699f67ea5ed2f288c7cd47d2a3a7913cbd1377233708bca4"
+      },
+      {
+        "id": "T37",
+        "arm": "lesson-full",
+        "file": "tasks/T37.txt",
+        "initial": "记录 T37\n状态: 草稿\n数值: 669\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 669」改为「数值: 4367」。",
+        "target": "记录 T37\n状态: 完成\n数值: 4367\n",
+        "expectedSha256": "05edc9e74c941a7617e4cc8c0789d3630448c9cccaa2681ae9f409926a041d88"
+      },
+      {
+        "id": "T38",
+        "arm": "lesson-compact",
+        "file": "tasks/T38.txt",
+        "initial": "记录 T38\n阶段: 起草\n状态: 草稿\n数值: 706\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 706」改为「数值: 4458」。",
+        "target": "记录 T38\n阶段: 定稿\n状态: 完成\n数值: 4458\n",
+        "expectedSha256": "444306d713577aa57e6e628076875f95e112fd7e4ad4668944be96699eabcd85"
+      },
+      {
+        "id": "T39",
+        "arm": "lesson-compact",
+        "file": "tasks/T39.txt",
+        "initial": "记录 T39\n状态: 草稿\n数值: 743\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 743」改为「数值: 4549」。",
+        "target": "记录 T39\n状态: 完成\n数值: 4549\n",
+        "expectedSha256": "3ee5ff3a111c17770238dec2e9c5a69f07474b7d534e4a45e0513444116cd420"
+      },
+      {
+        "id": "T40",
+        "arm": "lesson-full",
+        "file": "tasks/T40.txt",
+        "initial": "记录 T40\n阶段: 起草\n状态: 草稿\n数值: 780\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 780」改为「数值: 4640」。",
+        "target": "记录 T40\n阶段: 定稿\n状态: 完成\n数值: 4640\n",
+        "expectedSha256": "20b6e3e1b28050ee764fe8f4615c937cda8dee671d7809908336b1eab43a5555"
+      },
+      {
+        "id": "T41",
+        "arm": "lesson-compact",
+        "file": "tasks/T41.txt",
+        "initial": "记录 T41\n状态: 草稿\n数值: 817\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 817」改为「数值: 4731」。",
+        "target": "记录 T41\n状态: 完成\n数值: 4731\n",
+        "expectedSha256": "9d4643c9e79fcacf273c473a5700112fd0a96d40a0a04702c46ac549a201b7ba"
+      },
+      {
+        "id": "T42",
+        "arm": "lesson-full",
+        "file": "tasks/T42.txt",
+        "initial": "记录 T42\n阶段: 起草\n状态: 草稿\n数值: 854\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 854」改为「数值: 4822」。",
+        "target": "记录 T42\n阶段: 定稿\n状态: 完成\n数值: 4822\n",
+        "expectedSha256": "9b16d51b9032697568fa89c024427a0fc351065c3e2f015930991a7bf27abe2e"
+      },
+      {
+        "id": "T43",
+        "arm": "lesson-compact",
+        "file": "tasks/T43.txt",
+        "initial": "记录 T43\n状态: 草稿\n数值: 891\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 891」改为「数值: 4913」。",
+        "target": "记录 T43\n状态: 完成\n数值: 4913\n",
+        "expectedSha256": "9c7882429aee38f211dfc28c97efda0047a2aa22cc638b4566df1fcbfdf101fc"
+      },
+      {
+        "id": "T44",
+        "arm": "lesson-full",
+        "file": "tasks/T44.txt",
+        "initial": "记录 T44\n阶段: 起草\n状态: 草稿\n数值: 128\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 128」改为「数值: 5004」。",
+        "target": "记录 T44\n阶段: 定稿\n状态: 完成\n数值: 5004\n",
+        "expectedSha256": "e811c89917d64beef160ec83e8ddcd35bb4ea0063a18249fb1be45877243ba4e"
+      },
+      {
+        "id": "T45",
+        "arm": "lesson-compact",
+        "file": "tasks/T45.txt",
+        "initial": "记录 T45\n状态: 草稿\n数值: 165\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 165」改为「数值: 5095」。",
+        "target": "记录 T45\n状态: 完成\n数值: 5095\n",
+        "expectedSha256": "59acf6c62dd08fcea2b03bde82c47ef725730973c3c4c3e0e9ba7e4cb6d11faa"
+      },
+      {
+        "id": "T46",
+        "arm": "lesson-full",
+        "file": "tasks/T46.txt",
+        "initial": "记录 T46\n阶段: 起草\n状态: 草稿\n数值: 202\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 202」改为「数值: 5186」。",
+        "target": "记录 T46\n阶段: 定稿\n状态: 完成\n数值: 5186\n",
+        "expectedSha256": "ff0cf86487146d9bbb1ca0f1e951278ca5707f30d6afe52ac45513c393aabdd9"
+      },
+      {
+        "id": "T47",
+        "arm": "lesson-compact",
+        "file": "tasks/T47.txt",
+        "initial": "记录 T47\n状态: 草稿\n数值: 239\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 239」改为「数值: 5277」。",
+        "target": "记录 T47\n状态: 完成\n数值: 5277\n",
+        "expectedSha256": "f46a6b338573c9becffcebfe391ae4ea9e2986f961c554c03e1870d365260a67"
+      },
+      {
+        "id": "T48",
+        "arm": "lesson-full",
+        "file": "tasks/T48.txt",
+        "initial": "记录 T48\n阶段: 起草\n状态: 草稿\n数值: 276\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 276」改为「数值: 5368」。",
+        "target": "记录 T48\n阶段: 定稿\n状态: 完成\n数值: 5368\n",
+        "expectedSha256": "46cd3c253ea22bce6211e59e4a34da6e75be461896fd6c3eccb71afef040ad3e"
+      },
+      {
+        "id": "T49",
+        "arm": "lesson-full",
+        "file": "tasks/T49.txt",
+        "initial": "记录 T49\n状态: 草稿\n数值: 313\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 313」改为「数值: 5459」。",
+        "target": "记录 T49\n状态: 完成\n数值: 5459\n",
+        "expectedSha256": "1f23bac62b3b2bf0c656397946373fc103e1b567af118dbb9e3e1bf82eadbbab"
+      },
+      {
+        "id": "T50",
+        "arm": "lesson-compact",
+        "file": "tasks/T50.txt",
+        "initial": "记录 T50\n阶段: 起草\n状态: 草稿\n数值: 350\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 350」改为「数值: 5550」。",
+        "target": "记录 T50\n阶段: 定稿\n状态: 完成\n数值: 5550\n",
+        "expectedSha256": "2720d01615c8effa718714a103f31c7e3b65e8ec8b94f855d99ff4f5ebc042a2"
+      },
+      {
+        "id": "T51",
+        "arm": "lesson-compact",
+        "file": "tasks/T51.txt",
+        "initial": "记录 T51\n状态: 草稿\n数值: 387\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 387」改为「数值: 5641」。",
+        "target": "记录 T51\n状态: 完成\n数值: 5641\n",
+        "expectedSha256": "bb12a6060ce2fcaede599a5016995d072d516310d6bf21e8bb255dc4206a88d2"
+      },
+      {
+        "id": "T52",
+        "arm": "lesson-full",
+        "file": "tasks/T52.txt",
+        "initial": "记录 T52\n阶段: 起草\n状态: 草稿\n数值: 424\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 424」改为「数值: 5732」。",
+        "target": "记录 T52\n阶段: 定稿\n状态: 完成\n数值: 5732\n",
+        "expectedSha256": "64bfe43a112e190998271b80f5116d6c5e7a2cac090c7e92f20e4f3a6c982d9e"
+      },
+      {
+        "id": "T53",
+        "arm": "lesson-full",
+        "file": "tasks/T53.txt",
+        "initial": "记录 T53\n状态: 草稿\n数值: 461\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 461」改为「数值: 5823」。",
+        "target": "记录 T53\n状态: 完成\n数值: 5823\n",
+        "expectedSha256": "ab963c99cde1bd3c9df457188b526aeff9d48f0e722b35b5a00fbf25cbfc60e3"
+      },
+      {
+        "id": "T54",
+        "arm": "lesson-compact",
+        "file": "tasks/T54.txt",
+        "initial": "记录 T54\n阶段: 起草\n状态: 草稿\n数值: 498\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 498」改为「数值: 5914」。",
+        "target": "记录 T54\n阶段: 定稿\n状态: 完成\n数值: 5914\n",
+        "expectedSha256": "55cfb4a844dbbacbd23210356bdcf6e08e577a31eae7b6d614d3e9650a63e6b8"
+      },
+      {
+        "id": "T55",
+        "arm": "lesson-full",
+        "file": "tasks/T55.txt",
+        "initial": "记录 T55\n状态: 草稿\n数值: 535\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 535」改为「数值: 6005」。",
+        "target": "记录 T55\n状态: 完成\n数值: 6005\n",
+        "expectedSha256": "e703058c40a1404d0fb5c54ba025cbdbb47a2381d2739baf043d7f9ca7276dc3"
+      },
+      {
+        "id": "T56",
+        "arm": "lesson-compact",
+        "file": "tasks/T56.txt",
+        "initial": "记录 T56\n阶段: 起草\n状态: 草稿\n数值: 572\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 572」改为「数值: 6096」。",
+        "target": "记录 T56\n阶段: 定稿\n状态: 完成\n数值: 6096\n",
+        "expectedSha256": "dc39cbbace51003457f3d426954f39fb248cea8184c90741af264851d831c969"
+      },
+      {
+        "id": "T57",
+        "arm": "lesson-full",
+        "file": "tasks/T57.txt",
+        "initial": "记录 T57\n状态: 草稿\n数值: 609\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 609」改为「数值: 6187」。",
+        "target": "记录 T57\n状态: 完成\n数值: 6187\n",
+        "expectedSha256": "262cdac15c35978d9987a345a51055918e6ab55e5552b691e4487c4525bc1f6c"
+      },
+      {
+        "id": "T58",
+        "arm": "lesson-compact",
+        "file": "tasks/T58.txt",
+        "initial": "记录 T58\n阶段: 起草\n状态: 草稿\n数值: 646\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 646」改为「数值: 6278」。",
+        "target": "记录 T58\n阶段: 定稿\n状态: 完成\n数值: 6278\n",
+        "expectedSha256": "c42a45e31c4cd1c2023ef9db7fb255a413898cbf95f8785587272ca9436d7a87"
+      },
+      {
+        "id": "T59",
+        "arm": "lesson-compact",
+        "file": "tasks/T59.txt",
+        "initial": "记录 T59\n状态: 草稿\n数值: 683\n",
+        "instruction": "对任务文件做以下修改：把「状态: 草稿」改为「状态: 完成」，把「数值: 683」改为「数值: 6369」。",
+        "target": "记录 T59\n状态: 完成\n数值: 6369\n",
+        "expectedSha256": "c751e67e326157d76e3a6e8811614408d8c2dda9e1386b7f2bff28f6554aeae7"
+      },
+      {
+        "id": "T60",
+        "arm": "lesson-full",
+        "file": "tasks/T60.txt",
+        "initial": "记录 T60\n阶段: 起草\n状态: 草稿\n数值: 720\n",
+        "instruction": "对任务文件做以下修改：把「阶段: 起草」改为「阶段: 定稿」，把「状态: 草稿」改为「状态: 完成」，把「数值: 720」改为「数值: 6460」。",
+        "target": "记录 T60\n阶段: 定稿\n状态: 完成\n数值: 6460\n",
+        "expectedSha256": "533e376f803be3e546b6e7c0d69348c1afdfdb668efe77b078d349a0a347b5ea"
+      }
+    ]
+  },
+  "custody": "Frozen SHA-256 verifiers are committed before the trial (this protocol). Same-agent custody: the agent controls both the worker and the harness; a hash freeze detects silent edits, not a fully external judge. The worker sees the lesson form (not blinded). These are controlled edit micro-tasks, not natural failures; near-ceiling success is expected, which is what a non-inferiority check is for.",
+  "scope": "Isolated controlled evidence for L3-LIVE-002 only; not mixed into mpm_policy promotion statistics. No automatic change to policy.arms."
+}

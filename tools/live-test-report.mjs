@@ -97,6 +97,9 @@ export function summarizeLiveTest(trials, protocol, now) {
 export function formatReport(summary, protocol, context) {
   const c = context || {};
   const lines = [];
+  if (protocol.status === 'superseded') {
+    lines.push('⚠ 已废止（superseded by ' + (protocol.supersededBy || '?') + '）：' + (protocol.supersededReason || ''));
+  }
   lines.push(protocol.id + ' · 隔离 test 窗口的预注册活体效果测试');
   lines.push('主上下文：' + protocol.primaryContext + ' ｜ 现任 ' + protocol.arms.champion + ' vs 挑战者 ' + protocol.arms.challenger);
   lines.push('窗口模式 trialProvenance=' + (c.trialProvenance || '?') + ' ｜ 注册 ' + protocol.registeredAt + ' ｜ 最晚到 ' + protocol.window.maxWindowEnd);
