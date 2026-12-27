@@ -73,6 +73,8 @@ dsh plugin --profile <name> add <package-or-local-path>
 
 Confirm that the package name is present in the profile manifest's ordered `dsh.profile.bundles` list, then restart the host. `dsh --dump-config` prints the composed tree, including the `mpm-flywheel` insertion. The `file://` method above remains supported and is useful when the host plugin manager is not available.
 
+The profile manifest is the profile's own `package.json`: the bundle list lives at `dsh.profile.bundles` in that file. The profile overlay `cordis.patch.yml` must be a top-level YAML array; write an empty overlay as `[]`, because a file containing only comments parses as null and is rejected by the host. To inspect the composed tree without starting the host, run `dsh --profile <name> --dump-config` and check for the `mpm-flywheel` row. On Windows, if the `dsh.ps1` shim is blocked by the PowerShell execution policy, call `dsh.cmd`; a local package can be linked into a test profile with a directory junction (`New-Item -ItemType Junction`).
+
 Discovery status at the time of writing: the repository carries the GitHub topic `dsh-plugin` (the index used by DSH community listings), and the `metaflywheel` name is not published on the npm registry. Install from a local checkout or a git source. Host versions differ in their plugin manager; the exact forwarding arguments follow the host's CLI reference.
 
 ## Updating

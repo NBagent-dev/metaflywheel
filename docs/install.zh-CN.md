@@ -73,6 +73,8 @@ dsh plugin --profile <name> add <package-or-local-path>
 
 确认包名已在该 profile manifest 的有序 `dsh.profile.bundles` 列表中，然后重启宿主。`dsh --dump-config` 会打印组合树，其中包含 `mpm-flywheel` 的插入行。上面的 `file://` 方法继续受支持，适用于没有宿主插件管理器的场合。
 
+profile manifest 就是该 profile 自己的 `package.json`，bundle 列表位于该文件的 `dsh.profile.bundles` 节点下。profile 目录下的覆盖层 `cordis.patch.yml` 必须是一个顶层 YAML 数组；空覆盖层写为 `[]`，因为只有注释的文件会解析成 null 并被宿主拒绝。要在不启动宿主的情况下查看组合树，可运行 `dsh --profile <name> --dump-config` 并检查是否出现 `mpm-flywheel` 行。在 Windows 上，若 `dsh.ps1` shim 被 PowerShell 执行策略拦截，可调用 `dsh.cmd`；本地包可用目录联接（`New-Item -ItemType Junction`）链接进测试 profile。
+
 撰写时的发现状态：仓库已带 GitHub topic `dsh-plugin`（DSH 社区列表使用的索引），而 `metaflywheel` 这个名字尚未发布到 npm registry。安装源请使用本地检出或 git 源。不同宿主版本的插件管理器参数可能不同，具体转发参数以宿主 CLI 参考为准。
 
 ## 更新
