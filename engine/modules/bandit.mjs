@@ -16,6 +16,8 @@
 
 export const MAX_ARMS = 4;
 export const DEFAULT_EXPLORE = 0.2;
+// ★P614：晋升门的显式显著性水平。默认 0.05，按挑战者数 m 做 Bonferroni 校正（每门 α/m）。
+export const DEFAULT_ALPHA = 0.05;
 
 /** FNV-1a 32-bit. Stable across platforms; used for deterministic arm assignment. */
 export function hash32(str) {
@@ -151,6 +153,39 @@ export function normalCdf(z) {
   return 0.5 * (1 + sign * y);
 }
 
+/**
+ * Inverse standard normal CDF (Acklam rational approximation, ~1e-9 accuracy).
+ * ★P614: needed to turn an explicit alpha into a z threshold (z = Φ⁻¹(1-α/m)).
+ */
+export function normalInv(p) {
+  const x = Number(p);
+  if (!(x > 0) || !(x < 1)) return x <= 0 ? -Infinity : Infinity;
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+    1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+    6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+    -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
+    3.754408661907416e+00];
+  const plow = 0.02425;
+  let q, r;
+  if (x < plow) {
+    q = Math.sqrt(-2 * Math.log(x));
+    return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+      / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  if (x > 1 - plow) {
+    q = Math.sqrt(-2 * Math.log(1 - x));
+    return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5])
+      / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  }
+  q = x - 0.5;
+  r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q
+    / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
 /** One-sided two-proportion z (pooled). challenger - champion. null if either arm has no trials. */
 export function twoProportionZ(champion, challenger) {
   const c = posterior(champion && champion.wins, champion && champion.losses);
@@ -176,10 +211,22 @@ export function probGreater(champion, challenger) {
 
 /**
  * Promotion gate. Returns a verdict plus the four gates that produced it.
+ * ★P614: significance is explicit and family-wise controlled:
+ *   α (default 0.05) is divided by the number of challengers tested as a family
+ *   (comparisons, alias familySize; the policy tool passes arms.length - 1).
+ *   z must reach Φ⁻¹(1 - α/m) and P(better) must reach 1 - α/m.
+ *   minZ / minProb can still be passed explicitly for replay or experiments.
  * Negative controls: n < minN ⇒ never; tiny better rate ⇒ z/prob gates hold it back.
  */
 export function shouldPromote(champion, challenger, opts) {
-  const o = Object.assign({ minN: 15, minZ: 1.2816, minProb: 0.9, margin: 0 }, opts || {});
+  const o = Object.assign({ minN: 15, margin: 0 }, opts || {});
+  const rawM = (o.comparisons !== undefined && o.comparisons !== null) ? o.comparisons : o.familySize;
+  const comparisons = Math.max(1, Math.floor(Number(rawM) || 1));
+  const rawAlpha = Number(o.alpha);
+  const alpha = (isFinite(rawAlpha) && rawAlpha > 0 && rawAlpha < 1) ? rawAlpha : DEFAULT_ALPHA;
+  const alphaAdj = alpha / comparisons;
+  const zCrit = (typeof o.minZ === 'number' && isFinite(o.minZ)) ? o.minZ : normalInv(1 - alphaAdj);
+  const minProb = (typeof o.minProb === 'number' && isFinite(o.minProb)) ? o.minProb : (1 - alphaAdj);
   const c = posterior(champion && champion.wins, champion && champion.losses);
   const ch = posterior(challenger && challenger.wins, challenger && challenger.losses);
   const z = twoProportionZ(champion, challenger);
@@ -188,8 +235,8 @@ export function shouldPromote(champion, challenger, opts) {
   const gates = {
     sample: c.n >= o.minN && ch.n >= o.minN,
     better: diff > o.margin,
-    z: z !== null && z >= o.minZ,
-    prob: prob !== null && prob >= o.minProb
+    z: z !== null && z >= zCrit,
+    prob: prob !== null && prob >= minProb
   };
   let promote = true, reason = 'ok';
   if (!gates.sample) { promote = false; reason = 'insufficient-sample'; }
@@ -202,6 +249,11 @@ export function shouldPromote(champion, challenger, opts) {
     means: { champion: round4(c.mean), challenger: round4(ch.mean) },
     diff: round4(diff),
     z: z === null ? null : round4(z),
-    prob: round4(prob)
+    prob: round4(prob),
+    alpha: round4(alpha),
+    alphaAdj: round4(alphaAdj),
+    comparisons: comparisons,
+    zCrit: round4(zCrit),
+    minProb: round4(minProb)
   };
 }

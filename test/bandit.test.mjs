@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_ARMS, DEFAULT_EXPLORE, hash32, validateArms, assignArm, posterior, sampleBeta,
-  pickThompson, twoProportionZ, probGreater, shouldPromote, normalCdf
+  pickThompson, twoProportionZ, probGreater, shouldPromote, normalCdf, normalInv, DEFAULT_ALPHA
 } from '../engine/modules/bandit.mjs';
 
 function mkRng(seed) {
@@ -135,4 +135,32 @@ test('⑨ z / prob / normalCdf：方向正确、空样本为 null、CDF 末端�
   assert.ok(probGreater({ wins: 30, losses: 70 }, { wins: 50, losses: 50 }) > 0.5);
   assert.ok(probGreater({ wins: 50, losses: 50 }, { wins: 30, losses: 70 }) < 0.5);
   assert.ok(Math.abs(probGreater({ wins: 0, losses: 0 }, { wins: 0, losses: 0 }) - 0.5) < 1e-9);
+});
+
+test('⑩ P614 显式 α 与多重比较：zCrit=Φ⁻¹(1-α/m)，旧宽松门槛会放过的边界被新门拦住', () => {
+  assert.ok(Math.abs(normalInv(0.95) - 1.6449) < 1e-3, 'normalInv(0.95)=' + normalInv(0.95));
+  assert.ok(Math.abs(normalInv(0.975) - 1.96) < 1e-3, 'normalInv(0.975)=' + normalInv(0.975));
+  assert.equal(normalInv(0.5), 0);
+  assert.equal(DEFAULT_ALPHA, 0.05);
+  const d = shouldPromote({ wins: 30, losses: 70 }, { wins: 50, losses: 50 });
+  assert.equal(d.promote, true);
+  assert.equal(d.alpha, 0.05);
+  assert.equal(d.comparisons, 1);
+  assert.equal(d.alphaAdj, 0.05);
+  assert.ok(Math.abs(d.zCrit - 1.6449) < 0.001);
+  assert.equal(d.minProb, 0.95);
+  const m2 = shouldPromote({ wins: 30, losses: 70 }, { wins: 50, losses: 50 }, { comparisons: 2 });
+  assert.equal(m2.comparisons, 2);
+  assert.equal(m2.alphaAdj, 0.025, 'm=2 时 α 必须减半');
+  assert.ok(Math.abs(m2.zCrit - 1.96) < 0.001, 'm=2 时 zCrit 应为 Φ⁻¹(0.975)');
+  assert.equal(m2.minProb, 0.975);
+  // 边界：z=1.4213、P(优)=0.9223 —— 旧默认(1.2816/0.9)会晋升，显式 α=0.05 的新默认必须拒绝
+  const c = { wins: 40, losses: 60 };
+  const t = { wins: 50, losses: 50 };
+  const legacy = shouldPromote(c, t, { minZ: 1.2816, minProb: 0.9 });
+  const strict = shouldPromote(c, t);
+  assert.equal(legacy.promote, true, '旧门槛本应通过（复现历史行为）');
+  assert.equal(strict.promote, false, 'α=0.05 新门把 z=1.42 的边界放过了');
+  assert.equal(strict.gates.z, false);
+  assert.equal(strict.reason, 'not-significant');
 });

@@ -221,8 +221,10 @@ async function restoreImpl(e) {
     // ★P526：**采用**（动手前检索并真的采用）。归并而非覆盖——否则回环率跨代即失真。
   e.state.adopts = mergeAdopts(e.state.adopts, (best.data && best.data.adopts) || []);
   // ★P608 L3：**试次账本**——选择与外生结果的配对记录。归并而非覆盖（P514 纪律）；
-  //   mergeTrials 内部让 closed 压过 open，否则重启/懒加载会把已结算的试次变回未结算。
-  e.state.trials = mergeTrials(e.state.trials, (best.data && best.data.trials) || []);
+    //   mergeTrials 内部让 closed 压过 open，否则重启/懒加载会把已结算的试次变回未结算。
+    e.state.trials = mergeTrials(e.state.trials, (best.data && best.data.trials) || []);
+    // ★P614：自动试次来源（活体测试隔离开关）。只认 test；缺失/其它一律 natural。
+    e.state.trialProvenance = (best.data && best.data.trialProvenance === 'test') ? 'test' : 'natural';
   // ★P608：议程权重「写入✓ 回显✓ 恢复✗」的修复之一（另一处在 persist 的 plain）。
   //   此前 mpm_weights set 写的 d.state.agendaWeights 既不落盘也不恢复 ⇒ 重启即回出厂。
   e.state.agendaWeights = (best.data && best.data.agendaWeights) || undefined;
@@ -348,8 +350,10 @@ async function persistImpl(e) {
   adopts: Array.isArray(e.state.adopts) ? e.state.adopts.slice(-300) : [],
   // ★P608 L3：**试次账本**（选择→外生结果）。空数组也落盘（schema 口径同 adopts）。
   trials: Array.isArray(e.state.trials) ? e.state.trials.slice(-600) : [],
-  // ★P608 L3：策略臂登记（预注册）。null = 未登记（不启用任何实验）。
-  policy: (e.state.policy && typeof e.state.policy === 'object') ? e.state.policy : null,
+    // ★P608 L3：策略臂登记（预注册）。null = 未登记（不启用任何实验）。
+    policy: (e.state.policy && typeof e.state.policy === 'object') ? e.state.policy : null,
+    // ★P614：自动试次来源（natural|test）——test 只用于活体测试隔离，不计入晋升统计。
+    trialProvenance: e.state.trialProvenance === 'test' ? 'test' : 'natural',
   // ★P608：议程权重（P593 的 set 写入）—— 此前没进 plain ⇒ 重启即失。
     agendaWeights: e.state.agendaWeights === undefined ? undefined : (e.state.agendaWeights || null),
     // ★P611：异议账（我提给用户的立场）与双向修订账。空数组也落盘（schema 口径同前）。

@@ -15,6 +15,8 @@
 
 export const TRIALS_MAX = 600;
 export const OUTCOME_SOURCES = Object.freeze(['user', 'verifier', 'tool', 'recurrence']);
+// ★P614：试次来源。natural = 真实使用中发生；test = 验收/受控测试诱发，默认不计入晋升统计。
+export const TRIAL_PROVENANCES = Object.freeze(['natural', 'test']);
 
 function s(v) { return (v === undefined || v === null) ? '' : String(v).trim(); }
 function clip(v, n) { const x = s(v); return x.length > n ? x.slice(0, n) : x; }
@@ -37,6 +39,9 @@ export function normalizeTrial(e) {
   const ctx = clip(e.ctx, 80);
   const arm = clip(e.arm, 40);
   if (!kind || !ctx || !arm) return null;
+  const rawProv = (e.provenance === undefined || e.provenance === null) ? '' : String(e.provenance).trim();
+  const provenance = rawProv || 'natural';   // 旧记录（无字段）视为 natural
+  if (TRIAL_PROVENANCES.indexOf(provenance) < 0) return null;
   const at = (typeof e.at === 'number' && isFinite(e.at)) ? e.at : Date.now();
   const outcome = normalizeOutcome(e.outcome);
   const status = (outcome && e.status === 'closed') ? 'closed' : 'open';
@@ -46,6 +51,7 @@ export function normalizeTrial(e) {
     kind: kind,
     ctx: ctx,
     arm: arm,
+    provenance: provenance,
     episode: clip(e.episode, 80),
     claim: clip(e.claim, 300),
     metric: clip(e.metric, 80),
@@ -97,20 +103,26 @@ export function mergeTrials(a, b) {
   return out.length > TRIALS_MAX ? out.slice(-TRIALS_MAX) : out;
 }
 
-/** Tally closed outcomes by (ctx, arm). Open trials are reported but never counted as wins/losses. */
-export function tallyTrials(list) {
+/**
+ * Tally closed outcomes by (ctx, arm). Open trials are reported but never counted as wins/losses.
+ * opts.provenance: undefined/'all' = every trial; 'natural' | 'test' = only that provenance.
+ */
+export function tallyTrials(list, opts) {
   const map = new Map();
   const arr = Array.isArray(list) ? list : [];
+  const want = (opts && (opts.provenance === 'natural' || opts.provenance === 'test')) ? opts.provenance : 'all';
   for (const raw of arr) {
     const t = normalizeTrial(raw);
     if (!t) continue;
+    if (want !== 'all' && t.provenance !== want) continue;
     const key = t.ctx + '\u0000' + t.arm;
     let row = map.get(key);
     if (!row) {
-      row = { ctx: t.ctx, arm: t.arm, total: 0, open: 0, wins: 0, losses: 0, bySource: {} };
+      row = { ctx: t.ctx, arm: t.arm, total: 0, open: 0, wins: 0, losses: 0, testCount: 0, bySource: {} };
       map.set(key, row);
     }
     row.total += 1;
+    if (t.provenance === 'test') row.testCount += 1;
     if (t.status === 'closed' && t.outcome) {
       if (t.outcome.value === 1) row.wins += 1; else row.losses += 1;
       row.bySource[t.outcome.source] = (row.bySource[t.outcome.source] || 0) + 1;
@@ -128,10 +140,14 @@ export function trialById(list, id) {
   return (Array.isArray(list) ? list : []).find(function (x) { return x && x.id === key; }) || null;
 }
 
-/** Counts object for the bandit: { arm: { wins, losses } } for one ctx. */
-export function countsByArm(list, ctx) {
+/**
+ * Counts object for the bandit: { arm: { wins, losses } } for one ctx.
+ * ★P614: test-provenance trials are excluded by default (pass { includeTest: true } to audit).
+ */
+export function countsByArm(list, ctx, opts) {
+  const includeTest = !!(opts && opts.includeTest);
   const out = {};
-  for (const r of tallyTrials(list)) {
+  for (const r of tallyTrials(list, { provenance: includeTest ? 'all' : 'natural' })) {
     if (ctx !== undefined && r.ctx !== ctx) continue;
     out[r.arm] = { wins: r.wins, losses: r.losses };
   }

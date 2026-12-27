@@ -1268,18 +1268,19 @@ export function makeTools(deps) {
     // ★P608 L3：试次账本——没有「选择↔结果」的配对就没有信用归因，外循环 RL 只剩记账。
     mkTool(
       'mpm_trial',
-      'MPM L3 试次账本(P608)：记录一次「选择 → 外生结果」的配对——外循环 RL 的信用归因单位。open：登记试次（kind/ctx/arm 必填，episode/claim/metric 可选），返回试次 id；close：只收外生来源（source: user|verifier|tool|recurrence）与二元结果（value: 0|1）——**自报不算奖励**；已关闭的试次不可重开、不可改分；list：列出试次与按 ctx+arm 的计数（未关闭的不计入胜负）。',
+        'MPM L3 试次账本(P608/P614)：记录一次「选择 → 外生结果」的配对——外循环 RL 的信用归因单位。open：登记试次（kind/ctx/arm 必填，episode/claim/metric 可选；provenance=natural|test 可选，默认 natural），返回试次 id；close：只收外生来源（source: user|verifier|tool|recurrence）与二元结果（value: 0|1）——**自报不算奖励**；已关闭的试次不可重开、不可改分；list：列出试次与按 ctx+arm 的计数（未关闭的不计入胜负）；mode：切换自动试次来源（provenance=natural|test），test 来源不计入政策晋升统计（活体测试隔离）。',
       {
         properties: {
-          action: { type: 'string', description: 'open（开试次）| close（用外生结果关闭）| list（默认，查看）' },
+            action: { type: 'string', description: 'open（开试次）| close（用外生结果关闭）| list（默认，查看）| mode（切换自动试次来源）' },
           id: { type: 'string', description: 'close：open 返回的试次 id' },
           kind: { type: 'string', description: 'open 必填：决策种类（如 failure-lesson）' },
           ctx: { type: 'string', description: 'open 必填：在哪个上下文里比较（如 edit-blocked）' },
           arm: { type: 'string', description: 'open 必填：该试次用的是哪个策略臂' },
           episode: { type: 'string', description: 'open 可选：所属回合 / 工具名' },
-          claim: { type: 'string', description: 'open 可选：预注册的预期（事前写）' },
-          metric: { type: 'string', description: 'open 可选：结局度量的名字' },
-          value: { type: 'number', description: 'close 必填：二元结果 0=失败 / 1=成功' },
+            claim: { type: 'string', description: 'open 可选：预注册的预期（事前写）' },
+            metric: { type: 'string', description: 'open 可选：结局度量的名字' },
+            provenance: { type: 'string', description: 'open 可选：natural|test（默认 natural；test 不计入晋升统计）；mode 必填：要设置的自动试次来源 natural|test' },
+            value: { type: 'number', description: 'close 必填：二元结果 0=失败 / 1=成功' },
           source: { type: 'string', description: 'close 必填：外生来源 user|verifier|tool|recurrence（self/模型自评不收）' },
           note: { type: 'string', description: 'close 可选：证据或备注' }
         }
@@ -1288,20 +1289,33 @@ export function makeTools(deps) {
       async function (args) {
         const d = CURRENT_DEPS;
         const act = String(args.action || 'list').toLowerCase();
-        if (act === 'open') {
-          const r = openTrial(d.state.trials, {
-            id: args.id, kind: args.kind, ctx: args.ctx, arm: args.arm, episode: args.episode,
-            claim: args.claim, metric: args.metric, at: Date.now()
-          });
+          if (act === 'open') {
+            const r = openTrial(d.state.trials, {
+              id: args.id, kind: args.kind, ctx: args.ctx, arm: args.arm, episode: args.episode,
+              claim: args.claim, metric: args.metric, provenance: args.provenance, at: Date.now()
+            });
           if (!r.entry) return { ok: false, report: '未开试次：' + r.reason };
           d.state.trials = r.list;
           const pr = await d.persist();
           return {
             ok: true,
-            report: '已开试次 ' + r.entry.id + '（ctx=' + r.entry.ctx + ' · arm=' + r.entry.arm + '）——结果只能由外生来源关闭'
-              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
-          };
-        }
+              report: '已开试次 ' + r.entry.id + '（ctx=' + r.entry.ctx + ' · arm=' + r.entry.arm + ' · 来源=' + r.entry.provenance + '）——结果只能由外生来源关闭'
+                + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+            };
+          }
+          if (act === 'mode') {
+            const pv = String(args.provenance || '').trim().toLowerCase();
+            if (pv !== 'natural' && pv !== 'test') return { ok: false, report: '未切换：mode 需要 provenance=natural 或 test' };
+            d.state.trialProvenance = pv;
+            const pr = await d.persist();
+            return {
+              ok: true,
+              report: '自动试次来源已设为 ' + pv + '（' + (pv === 'test'
+                ? '此后自动试次记 provenance=test，不计入晋升统计；测试结束请切回 natural'
+                : '此后自动试次记 provenance=natural，计入晋升统计') + '）'
+                + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+            };
+          }
         if (act === 'close') {
           const rawV = args.value;
           const num = (rawV === 0 || rawV === 1) ? rawV : ((rawV === '0' || rawV === '1') ? Number(rawV) : NaN);
@@ -1322,9 +1336,10 @@ export function makeTools(deps) {
           };
         }
         if (act === 'list') {
-          const list = Array.isArray(d.state.trials) ? d.state.trials : [];
-          if (!list.length) return { ok: true, report: '（还没有试次——没有试次就没有信用归因：外循环 RL 尚未起步）' };
-          const rows = tallyTrials(list);
+            const list = Array.isArray(d.state.trials) ? d.state.trials : [];
+            if (!list.length) return { ok: true, report: '（还没有试次——没有试次就没有信用归因：外循环 RL 尚未起步）' };
+            const testTotal = list.filter(function (x) { return x && x.provenance === 'test'; }).length;
+            const rows = tallyTrials(list);
           const lines = rows.map(function (r) {
             const src = Object.keys(r.bySource).map(function (k) { return k + '=' + r.bySource[k]; }).join('·') || '—';
             return '  ' + r.ctx + ' / ' + r.arm + '：共 ' + r.total + ' · 已结算 ' + (r.wins + r.losses)
@@ -1335,17 +1350,18 @@ export function makeTools(deps) {
           });
           return {
             ok: true,
-            report: '试次账本：' + list.length + ' 条（上限 600）\n' + lines.join('\n')
-              + (openList.length ? '\n未结算试次（最近 8 条）：\n' + openList.join('\n') : '')
-          };
-        }
-        return { ok: false, report: 'action 只认 open / close / list，收到「' + act + '」' };
+              report: '试次账本：' + list.length + ' 条（上限 600）'
+                + (testTotal ? ' · 其中测试来源 ' + testTotal + ' 条（不计入晋升统计）' : '') + '\n' + lines.join('\n')
+                + (openList.length ? '\n未结算试次（最近 8 条）：\n' + openList.join('\n') : '')
+            };
+          }
+          return { ok: false, report: 'action 只认 open / close / list / mode，收到「' + act + '」' };
       }
     ),
     // ★P608 L3：策略臂登记与晋升判定——默认臂不动；样本不足、优势不显著一律不晋升。
     mkTool(
       'mpm_policy',
-      'MPM L3 策略臂(P608)：一个只改一个旋钮的候选做法 = 一个臂；**第一个臂 = 现任**（champion），其余是挑战者。set：登记 1~4 个臂（JSON 数组，第一个是现任）；show：打印各臂的 Beta-Bernoulli 后验与晋升四道门判定（每臂样本≥15、均值更高、z≥1.2816、P(优)≥0.9）；promote：只在四道门全过时把挑战者提为现任（留历史、可回退），否则拒绝并报出没过哪道门；reset：清空臂表（历史保留）。登记/晋升都落盘。★v0 只做预注册与判定，不改任何线上行为执行点。',
+        'MPM L3 策略臂(P608/P612/P614)：一个只改一个旋钮的候选做法 = 一个臂；**第一个臂 = 现任**（champion），其余是挑战者。set：登记 1~4 个臂（JSON 数组，第一个是现任）；show：打印各臂的 Beta-Bernoulli 后验与晋升四道门判定（每臂样本≥15、均值更高、显式 α=0.05 经 Bonferroni 按挑战者数 m 校正：z≥z(1-α/m)、P(优)≥1-α/m；排除 test 来源试次并显示排除数）；promote：只在四道门全过时把挑战者提为现任（留历史、可回退），否则拒绝并报出没过哪道门；reset：清空臂表（历史保留）。登记/晋升都落盘。晋升会改变 P612 触发教训渲染读取的臂顺序。',
       {
         properties: {
           action: { type: 'string', description: 'show（默认）| set | promote | reset' },
@@ -1375,56 +1391,67 @@ export function makeTools(deps) {
               + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
           };
         }
-        if (act === 'show') {
-          if (!pol || !Array.isArray(pol.arms) || !pol.arms.length) return { ok: true, report: '（还没有登记策略臂——先用 action=set 登记；一次只改一个旋钮）' };
-          const arms = pol.arms;
-          const ctx = args.ctx ? String(args.ctx) : '';
-          const all = tallyTrials(d.state.trials);
-          const totals = {};
-          for (const id of arms) totals[id] = { wins: 0, losses: 0 };
-          for (const r of all) {
-            if (!totals[r.arm]) continue;
-            if (ctx && r.ctx !== ctx) continue;
-            totals[r.arm].wins += r.wins;
-            totals[r.arm].losses += r.losses;
-          }
-          const lines = arms.map(function (id, i) {
+          if (act === 'show') {
+            if (!pol || !Array.isArray(pol.arms) || !pol.arms.length) return { ok: true, report: '（还没有登记策略臂——先用 action=set 登记；一次只改一个旋钮）' };
+            const arms = pol.arms;
+            const ctx = args.ctx ? String(args.ctx) : '';
+            const comparisons = Math.max(1, arms.length - 1);
+            const counts = countsByArm(d.state.trials, ctx || undefined);   // ★P614：默认排除 test 来源
+            const totals = {};
+            for (const id of arms) totals[id] = counts[id] || { wins: 0, losses: 0 };
+            const testRows = tallyTrials(d.state.trials, { provenance: 'test' });
+            let testExcluded = 0;
+            for (const r of testRows) {
+              if (!totals[r.arm]) continue;
+              if (ctx && r.ctx !== ctx) continue;
+              testExcluded += r.total;
+            }
+            const lines = arms.map(function (id, i) {
             const p = posterior(totals[id].wins, totals[id].losses);
             return '  ' + (i === 0 ? '★现任 ' : '  ') + id + '：胜 ' + p.wins + ' · 负 ' + p.losses
               + ' · n=' + p.n + ' · 后验均值 ' + p.mean.toFixed(3);
-          });
-          let verdict = '';
-          for (let k = 1; k < arms.length; k++) {
-            const v = shouldPromote(totals[arms[0]], totals[arms[k]]);
-            verdict += '\n  挑战者 ' + arms[k] + ' vs 现任 ' + arms[0] + '：'
+            });
+            let verdict = '';
+            let gateInfo = null;
+            for (let k = 1; k < arms.length; k++) {
+              const v = shouldPromote(totals[arms[0]], totals[arms[k]], { comparisons: comparisons });
+              if (!gateInfo) gateInfo = v;
+              verdict += '\n  挑战者 ' + arms[k] + ' vs 现任 ' + arms[0] + '：'
               + (v.promote ? '**够格晋升**' : '不晋升（' + v.reason + '）')
               + ' · n=' + v.n.champion + '/' + v.n.challenger + ' · 均值 ' + v.means.champion + ' vs ' + v.means.challenger
               + ' · z=' + (v.z === null ? '—' : v.z) + ' · P(优)=' + (v.prob === null ? '—' : v.prob)
               + ' · 门[样本' + (v.gates.sample ? '✓' : '✗') + ' 更好' + (v.gates.better ? '✓' : '✗')
-              + ' z' + (v.gates.z ? '✓' : '✗') + ' 后验' + (v.gates.prob ? '✓' : '✗') + ']';
+                + ' z' + (v.gates.z ? '✓' : '✗') + ' 后验' + (v.gates.prob ? '✓' : '✗') + ']';
+            }
+            const alphaLine = gateInfo
+              ? '晋升门：每臂 n≥15 · 均值更高 · 显式 α=' + gateInfo.alpha + '（Bonferroni：挑战者 m=' + comparisons
+                + ' → α\'=' + gateInfo.alphaAdj + '）· z≥' + gateInfo.zCrit + ' · P(优)≥' + gateInfo.minProb
+              : '晋升门：每臂 n≥15 · 均值更高 · 显式 α=0.05（Bonferroni 按挑战者数 m 校正）· z≥z(1-α/m) · P(优)≥1-α/m';
+            return {
+              ok: true,
+              report: '策略臂（' + (ctx ? 'ctx=' + ctx : '全部上下文') + '，第一个=现任）：\n' + lines.join('\n') + verdict
+                + '\n' + alphaLine
+                + (testExcluded ? '\n测试来源试次 ' + testExcluded + ' 条已排除，不计入晋升统计（mpm_trial action=mode 可切换自动试次来源）' : '')
+            };
           }
-          return {
-            ok: true,
-            report: '策略臂（' + (ctx ? 'ctx=' + ctx : '全部上下文') + '，第一个=现任）：\n' + lines.join('\n') + verdict
-              + '\n晋升门：每臂 n≥15 · 均值更高 · z≥1.2816 · P(优)≥0.9（v0，不改线上执行点）'
-          };
-        }
         if (act === 'promote') {
           if (!pol || !Array.isArray(pol.arms) || pol.arms.length < 2) return { ok: false, report: '未晋升：还没有可比较的挑战者（至少两个臂）' };
           const ctx = String(args.ctx || '').trim();
           if (!ctx) return { ok: false, report: '未晋升：promote 必须给 ctx（在哪个上下文里比较——预注册的一部分）' };
           const challenger = String(args.challenger || '').trim();
           const arms = pol.arms;
-          if (!challenger || arms.indexOf(challenger) < 0 || challenger === arms[0]) return { ok: false, report: '未晋升：challenger 必须是 arms 里的一个挑战者（不是现任）' };
-          const c = countsByArm(d.state.trials, ctx);
-          const v = shouldPromote(c[arms[0]] || { wins: 0, losses: 0 }, c[challenger] || { wins: 0, losses: 0 });
+            if (!challenger || arms.indexOf(challenger) < 0 || challenger === arms[0]) return { ok: false, report: '未晋升：challenger 必须是 arms 里的一个挑战者（不是现任）' };
+            const c = countsByArm(d.state.trials, ctx);
+            const comparisons = Math.max(1, arms.length - 1);
+            const v = shouldPromote(c[arms[0]] || { wins: 0, losses: 0 }, c[challenger] || { wins: 0, losses: 0 }, { comparisons: comparisons });
           if (!v.promote) {
             return {
               ok: false,
-              report: '拒绝晋升：' + v.reason + '（n=' + v.n.champion + '/' + v.n.challenger
-                + ' · z=' + (v.z === null ? '—' : v.z) + ' · P(优)=' + (v.prob === null ? '—' : v.prob)
-                + ' · 均值 ' + v.means.champion + ' vs ' + v.means.challenger + '）'
-            };
+                report: '拒绝晋升：' + v.reason + '（n=' + v.n.champion + '/' + v.n.challenger
+                  + ' · z=' + (v.z === null ? '—' : v.z) + ' · P(优)=' + (v.prob === null ? '—' : v.prob)
+                  + ' · 均值 ' + v.means.champion + ' vs ' + v.means.challenger
+                  + ' · 显式 α=' + v.alpha + '（m=' + comparisons + ' → α\'=' + v.alphaAdj + '；zCrit=' + v.zCrit + '；minProb=' + v.minProb + '））'
+              };
           }
           const old = arms[0];
           const next = [challenger].concat(arms.filter(function (x) { return x !== challenger; }));

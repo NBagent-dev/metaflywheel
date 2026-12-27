@@ -48,12 +48,12 @@
 一个试次是「一次选择 ↔ 一个结果」的配对。纯函数模块 `engine/modules/trials.mjs` 定义记录与不变量；`mpm_trial` 是读写入口。
 
 ```
-{ id, at, kind, ctx, arm, episode, claim, metric,
+{ id, at, kind, ctx, arm, provenance: "natural" | "test", episode, claim, metric,
   status: "open" | "closed", closedAt,
   outcome: { value: 0 | 1, source, at, note } }
 ```
 
-开试次的必填字段是 `kind`、`ctx`、`arm`。`claim` 是预注册：在结果未知之前写下的预期。`episode` 把属于同一回合或同一工具的试次分组。下列不变量每一条都在 `test/trials.test.mjs` 里有一个负控：
+开试次的必填字段是 `kind`、`ctx`、`arm`。`claim` 是预注册：在结果未知之前写下的预期。`episode` 把属于同一回合或同一工具的试次分组。`provenance` 默认 `natural`（旧记录缺字段也视为 natural），可标 `test`；其它值一律拒绝。政策统计默认排除 test 来源（P614）。下列不变量每一条都在 `test/trials.test.mjs` 里有一个负控：
 
 1. 结果来源必须是四个外生值之一。未知拼写（含 `self`）一律拒绝。
 2. 结果值只能是 0 或 1。字符串、布尔、其它整数与小数皆拒。
@@ -62,8 +62,9 @@
 5. 未关闭的试次出现在计数里，但永不计入胜负。
 6. 列表上限 600 条，超限先丢最旧的记录。
 7. 重复 id 在开试次时被拒绝。
+8. `provenance` 只认 `natural | test`；缺失视为 natural，其它值拒绝；晋升统计默认排除 test，且 `mpm_policy show` 会显示排除了多少条。
 
-持久化双向接好：`state.mjs` 在恢复时归并 `trials`，在 `plain` 里写出它，schema 判据 `test/persist-keys.test.mjs` 登记了它。同一改动修好了 `agendaWeights`——此前 `mpm_weights set` 写了它，却既不落盘也不恢复——并新增 `policy`，让预注册的臂表跨重启存活。
+持久化双向接好：`state.mjs` 在恢复时归并 `trials`，在 `plain` 里写出它，schema 判据 `test/persist-keys.test.mjs` 登记了它。同一改动修好了 `agendaWeights`——此前 `mpm_weights set` 写了它，却既不落盘也不恢复——并新增 `policy`，让预注册的臂表跨重启存活。P614 还持久化 `trialProvenance`（当前自动试次来源）：`mpm_trial action=mode provenance=test` 打开活体测试窗口，此后自动试次记为 test；切回 `natural` 恢复常规记账。test 试次留在账本里可审计，但永不进入政策统计。
 
 ## 4. 策略臂、分臂与晋升
 
@@ -71,11 +72,11 @@
 
 - 最多四个臂。第一个臂是现任，其余是挑战者。`validateArms` 拒绝空表、重复、超过四个臂以及过长的 id。
 - `assignArm(seed, arms, explorePct)` 按事件 id 的哈希确定性分臂。默认探索比例 0.2，约每五个事件有一个均匀落到挑战者，其余落到现任。同一 seed 永远得到同一臂。
-- `posterior(wins, losses)` 是均匀先验的 Beta-Bernoulli。`pickThompson(counts, arms, rng)` 给每个臂采样并返回胜者；随机源可注入，所以判定可重放。两者都已实现并有判据，目前还没有被任何线上钩子调用。
-- `shouldPromote(champion, challenger)` 有四道硬门：每臂至少 15 条已结算试次、后验均值严格更高（可加 margin）、单侧合并 z 至少 1.2816、挑战者更优的近似后验概率至少 0.9。未通过时会报出是哪一道门。
+- `posterior(wins, losses)` 是均匀先验的 Beta-Bernoulli。`pickThompson(counts, arms, rng)` 给每个臂采样并返回胜者；随机源可注入，所以判定可重放。`posterior` 被 `mpm_policy show` 使用；`pickThompson` 已实现且有判据，但仍停留在离线。
+- `shouldPromote(champion, challenger)` 有四道硬门：每臂至少 15 条已结算试次、后验均值严格更高（可加 margin）、单侧合并 z 至少 `normalInv(1 - alpha/m)`、挑战者更优的近似后验概率至少 `1 - alpha/m`。自 P614 起显著性水平显式化：默认 `alpha = 0.05`，并按同一家族里的挑战者数 `m` 做 Bonferroni 校正（`mpm_policy` 传入 `comparisons = arms.length - 1`）。未通过时会报出是哪一道门以及校正后的阈值。
 - `mpm_policy promote` 必须给 `ctx`，四道门全过才执行，即使挑战者在小样本上全胜也拒绝。成功时把挑战者换到第 0 位，并在策略历史里追加一条记录。
 
-这些常数是 v0 值，不是测出来的最优值。z 门按挑战者逐个施加，尚未实现多重比较校正；有三个挑战者时这是一个已知的乐观偏差来源，在大规模扫描之前应当修好。晋升只改存储的臂顺序；自 P612 起，触发器教训渲染器读取这个顺序：第一个被识别的臂是现任，晋升成功的挑战者成为下一次已分类失败且展示教训时的默认形态。自动试次记录实际渲染的臂（没有登记教训臂时为 `lesson-shown`，否则为 `lesson-full` 或 `lesson-compact`）。
+这些常数是 v0 值，不是测出来的最优值。自 P614 起 z 门的家族误报率由对挑战者数的 Bonferroni 校正控制；`mpm_policy show` 与 `promote` 使用同一个 m，并打印 alpha、校正后的 alpha 与阈值。每臂 15 条的样本门只是地板，不是功效保证：在 80/20 分臂下，挑战者大约只拿到五分之一的失败，要让挑战者臂积到 15 条已结算样本，总体大约需要 75 次已结算失败。`test/scale-sim.test.mjs` 把这些说法的离线校准固化了下来。晋升只改存储的臂顺序；自 P612 起，触发器教训渲染器读取这个顺序：第一个被识别的臂是现任，晋升成功的挑战者成为下一次已分类失败且展示教训时的默认形态。自动试次记录实际渲染的臂（没有登记教训臂时为 `lesson-shown`，否则为 `lesson-full` 或 `lesson-compact`）以及来源（默认 `natural`，仅宿主处于测试模式时为 `test`）。
 
 ## 5. 冻结的验收器
 
@@ -90,9 +91,9 @@
 
 ## 6. 第一片落在代码里的改动
 
-新模块：`trials.mjs`、`bandit.mjs`、`verifiers.mjs`（P608）与 `auto-trials.mjs`（P609）。新工具：`mpm_trial`（动作 open、close、list）与 `mpm_policy`（动作 show、set、promote、reset）。新判据：`test/trials.test.mjs`（7 条）、`test/bandit.test.mjs`（9 条）、`test/verifiers.test.mjs`（4 条）、`test/l3-tools.test.mjs`（5 条）——用真实工具处理器对一本小型假账本执行端到端调用；`test/auto-trials.test.mjs`（10 条）——覆盖自动链，并静态检查宿主是否仍在 try 块内调用它；`test/lesson-arms.test.mjs`（9 条，P612）——覆盖 legacy 回退、教训臂过滤与顺序、确定性 80/20 分臂、两种渲染、试次记录实际臂、宿主接线与纯函数闭环；`test/failure-map.test.mjs` 新增 4 条负控（P613）——成功命令打印含错误短语的源码不再开试次。全量判据现为 442 条。
+新模块：`trials.mjs`、`bandit.mjs`、`verifiers.mjs`（P608）与 `auto-trials.mjs`（P609）。新工具：`mpm_trial`（动作 open、close、list、mode）与 `mpm_policy`（动作 show、set、promote、reset）。新判据：`test/trials.test.mjs`（8 条）、`test/bandit.test.mjs`（10 条）、`test/verifiers.test.mjs`（4 条）、`test/l3-tools.test.mjs`（6 条）——用真实工具处理器对一本小型假账本执行端到端调用；`test/auto-trials.test.mjs`（11 条）——覆盖自动链，并静态检查宿主是否仍在 try 块内调用它；`test/lesson-arms.test.mjs`（9 条，P612）——覆盖 legacy 回退、教训臂过滤与顺序、确定性 80/20 分臂、两种渲染、试次记录实际臂、宿主接线与纯函数闭环；`test/failure-map.test.mjs` 新增 4 条负控（P613）——成功命令打印含错误短语的源码不再开试次；`test/scale-sim.test.mjs`（5 条，P614）——确定性离线模拟：100,000 次分臂、每个门情景 100,000 次重复，覆盖零假设误晋升率、Bonferroni 控制与功效。全量判据现为 451 条。
 
-改动点：`state.mjs` 恢复并落盘 `trials`、`policy`、`agendaWeights`；`host.js` 初始化两个新字段，并在 `tools/post-execute` 钩子里调用 `recordToolOutcome`——只有试次开或关时才落盘，整段在自己的 fail-open try 块内；`tools.mjs` 注册两个工具及其 import；`i18n.mjs` 为两个工具及全部 16 个参数补英文描述；`test/persist-keys.test.mjs` 登记三个落盘键并注明看守者；`test/stability.test.mjs` 把两个工具登记为默认只读的查询类。P612 另改 `triggers.mjs`（`chooseLessonArm` 与 `renderTrigger` 的臂参数）、`auto-trials.mjs`（`recordToolOutcome` 接受实际渲染的臂）与 `host.js`（按「失败类别|工具|时刻」种子分臂，并把同一臂传给试次与渲染；分臂本身 fail-open）。P613 收紧 `failureToAction`：edit-blocked 只对编辑类工具且只读前 5 行，id-guess 只对 mpm_* 账本工具且只读前 5 行，path-guess 只对文件类工具且只读前 5 行，pwsh-inline-fail 只读尾部 3 行。
+改动点：`state.mjs` 恢复并落盘 `trials`、`policy`、`trialProvenance`、`agendaWeights`；`host.js` 初始化两个新字段，并在 `tools/post-execute` 钩子里调用 `recordToolOutcome`——传入当前来源（非测试模式为 natural），只有试次开或关时才落盘，整段在自己的 fail-open try 块内；`tools.mjs` 注册两个工具及其 import；`i18n.mjs` 为两个工具及全部 17 个参数补英文描述；`test/persist-keys.test.mjs` 登记落盘键并注明看守者；`test/stability.test.mjs` 把两个工具登记为默认只读的查询类。P612 另改 `triggers.mjs`（`chooseLessonArm` 与 `renderTrigger` 的臂参数）、`auto-trials.mjs`（`recordToolOutcome` 接受实际渲染的臂）与 `host.js`（按「失败类别|工具|时刻」种子分臂，并把同一臂传给试次与渲染；分臂本身 fail-open）。P613 收紧 `failureToAction`：edit-blocked 只对编辑类工具且只读前 5 行，id-guess 只对 mpm_* 账本工具且只读前 5 行，path-guess 只对文件类工具且只读前 5 行，pwsh-inline-fail 只读尾部 3 行。P614 为试次增加 `provenance`、把 test 试次从政策统计中排除、为 `shouldPromote` 与 `mpm_policy` 增加显式 alpha/Bonferroni，并新增离线规模模拟判据。
 
 英文 i18n 判据要求每个工具名与参数名都有英文条目。两个工具在空参数下都默认执行只读动作，所以在稳定性判据里归入查询类。试次工具拒绝非外生来源的结果，端到端判据通过真实处理器验证了这次拒绝。
 
@@ -106,7 +107,7 @@
 - 臂表在任何数据收集之前用 `mpm_policy set` 登记，上下文串也在同一时刻固定。结果已知之后补写的预注册不是预注册。
 - 晋升要求每臂 15 条已结算试次以及第 4 节的其余门。在此之前现任保持不动。
 
-现状：自 P609 起，这场实验的记录半边已经自动运行。在 `tools/post-execute` 钩子里，`recordToolOutcome` 会在一次已分类的失败伴随已展示的触发器教训时，开一条 `auto-lesson` 试次（上下文等于失败类别，episode 等于工具名，臂等于实际渲染的臂，没有登记教训臂时为 `lesson-shown`）。同一工具的下一次动作结算最新的未结算自测试次：成功记 1、来源 `tool`；失败记 0、来源 `tool`，若同类失败重犯则来源 `recurrence`。记账工具被忽略，人工试次不被碰，没有展示教训或类别未知的失败不会开新试次，整段 fail-open。自 P612 起，钩子先按「失败类别|工具|时刻」种子分臂并按该臂渲染，再让试次记录同一个臂。结果的好坏受失败分类器限制：`failureToAction` 认不出的失败形态，若结果自身没带错误标志，可能被算作成功。P613 在实测到「成功命令打印源码却开出假试次」之后收紧了分类器：错误短语按工具类型门控且只读头部，shell 退出码只读尾部；新增负控证明成功命令打印错误短语不再开试次。
+现状：自 P609 起，这场实验的记录半边已经自动运行。在 `tools/post-execute` 钩子里，`recordToolOutcome` 会在一次已分类的失败伴随已展示的触发器教训时，开一条 `auto-lesson` 试次（上下文等于失败类别，episode 等于工具名，臂等于实际渲染的臂，没有登记教训臂时为 `lesson-shown`）。同一工具的下一次动作结算最新的未结算自测试次：成功记 1、来源 `tool`；失败记 0、来源 `tool`，若同类失败重犯则来源 `recurrence`。记账工具被忽略，人工试次不被碰，没有展示教训或类别未知的失败不会开新试次，整段 fail-open。自 P612 起，钩子先按「失败类别|工具|时刻」种子分臂并按该臂渲染，再让试次记录同一个臂。自 P614 起，每条自动试次还记录 `provenance`（默认为 natural，仅当 `mpm_trial action=mode provenance=test` 生效时为 test）；test 来源试次被排除在政策统计之外，所以测试窗口不会污染晋升统计。结果的好坏受失败分类器限制：`failureToAction` 认不出的失败形态，若结果自身没带错误标志，可能被算作成功。P613 在实测到「成功命令打印源码却开出假试次」之后收紧了分类器：错误短语按工具类型门控且只读头部，shell 退出码只读尾部；新增负控证明成功命令打印错误短语不再开试次。
 
 对照半边现在已对一个旋钮生效。两臂登记进 `policy.arms` 之后，`chooseLessonArm` 把该表过滤为认识的教训臂（`lesson-full`、`lesson-compact`），第一个当作现任，按确定性种子分臂；`renderTrigger` 把紧凑臂渲染成每条触发器一行，保留教训正文与沉积 ID，只省略证据行。自动试次记录同一个臂。边界仍然写明：未识别的臂 id 被忽略并回退到完整渲染；结果仍只有下一次同工具动作是否成功；现任/挑战者顺序在所有失败类别间共享，尽管晋升按 `ctx` 评估；探索固定为 20%；用户裁决与外部托管的验收器尚未接入这个回路。
 
@@ -118,4 +119,4 @@
 4. 非平稳是常态。宿主更新、模型更换、账本增长都会改变环境。一个已晋升的臂在变化之后可能不再正确；策略历史的存在是为了能够回退，自动重评尚未实现。
 5. 论文还没有记录这一层。`docs/theory.md` 与 `docs/theory.zh-CN.md` 里 `outer loop` / `trial ledger` 与 `外循环` / `试次账本` 的命中都是 0。论文覆盖判据把它作为一条 pending-author 记着；论文正文归作者所有，代码不改写它。
 
-下一步按顺序是：（1）用 `mpm_policy set` 预注册 `lesson-full` 与 `lesson-compact`，收集已结算试次，只通过门槛晋升；（2）带固定摘要的验收器工具与显式的用户裁决入口；（3）宿主、模型或账本变化后的自动重评与回退；（4）由理论文本的同一所有者补写论文。P612 已落地此前清单里的项目：失败路径上的自动曝光与结果钩子（P609），以及用确定性 80/20 分臂、在真实触发器渲染器上被消费的第二个教训渲染臂（P612）。每一步都需要一条拿掉该步就会变红的负控，因为一个不能可见地失败的回路与装饰没有区别。
+下一步按顺序是：（1）在隔离的 test 来源窗口（或沙箱账本）里做预注册的活体效果测试：选结果对教训形态有敏感性的任务，维持当前 alpha 与 Bonferroni，只通过门槛晋升；（2）带固定摘要的验收器工具与显式的用户裁决入口；（3）宿主、模型或账本变化后的自动重评与回退；（4）由理论文本的同一所有者补写论文。P612 已落地此前清单里的项目：失败路径上的自动曝光与结果钩子（P609），以及用确定性 80/20 分臂、在真实触发器渲染器上被消费的第二个教训渲染臂（P612）。P614 已补齐前置：离线规模校准（`test/scale-sim.test.mjs`）、显式 alpha 与 Bonferroni 控制、试次 provenance 隔离。每一步都需要一条拿掉该步就会变红的负控，因为一个不能可见地失败的回路与装饰没有区别。

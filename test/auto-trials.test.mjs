@@ -134,3 +134,12 @@ test('⑩ 接线判据：host.js 的 post-execute 调用 recordToolOutcome，且
   const before = host.slice(Math.max(0, i - 400), i);
   assert.ok(before.lastIndexOf('try {') > before.lastIndexOf('} catch'), '自动试次调用不在 try 块内（坏掉会阻断工具链）');
 });
+
+test('⑪ P614 来源：自动试次记录 provenance；缺省/未知为 natural，仅明确 test 才隔离', () => {
+  const a = recordToolOutcome([], { tool: 'edit', failed: true, actionType: 'edit-blocked', lessonShown: true, at: 1000 });
+  assert.equal(a.opened.provenance, 'natural', '缺省 provenance 应为 natural');
+  const b = recordToolOutcome([], { tool: 'edit', failed: true, actionType: 'edit-blocked', lessonShown: true, provenance: 'test', at: 2000 });
+  assert.equal(b.opened.provenance, 'test');
+  const c = recordToolOutcome([], { tool: 'edit', failed: true, actionType: 'edit-blocked', lessonShown: true, provenance: 'bogus', at: 3000 });
+  assert.equal(c.opened.provenance, 'natural', '未知来源不得被当 test（否则可躲过统计）');
+});

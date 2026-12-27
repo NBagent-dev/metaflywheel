@@ -434,6 +434,7 @@ export function apply(ctx) {
           const errFlag = !!(result && (result.isError || result.error)) || !!(exec && exec.error);
           const ar = recordToolOutcome(state.trials, {
             tool: tnAuto, failed: (!!tf || errFlag), actionType: tf, lessonShown: !!trig.found,
+            provenance: state.trialProvenance === 'test' ? 'test' : 'natural',
             arm: lessonArm || undefined, at: autoAt
           });
           if (ar.closed || ar.opened) {

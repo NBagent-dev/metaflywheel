@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TRIALS_MAX, OUTCOME_SOURCES, normalizeOutcome, normalizeTrial, openTrial, closeTrial,
+  TRIALS_MAX, OUTCOME_SOURCES, TRIAL_PROVENANCES, normalizeOutcome, normalizeTrial, openTrial, closeTrial,
   mergeTrials, tallyTrials, trialById, countsByArm
 } from '../engine/modules/trials.mjs';
 
@@ -128,4 +128,30 @@ test('⑦ 有界：超过上限时丢弃最旧、保留最新（不允许静默�
   for (let i = 0; i < TRIALS_MAX + 3; i++) list = openTrial(list, { id: 'O' + i, kind: 'k', ctx: 'c', arm: 'a', at: i + 1 }).list;
   assert.equal(list.length, TRIALS_MAX);
   assert.equal(list[list.length - 1].id, 'O' + (TRIALS_MAX + 2));
+});
+
+test('⑧ P614 来源隔离：默认 natural、test 可标、非法 provenance 拒；policy 统计默认排除 test', () => {
+  assert.deepEqual(Array.from(TRIAL_PROVENANCES), ['natural', 'test']);
+  const n0 = normalizeTrial({ id: 'n0', kind: 'k', ctx: 'c', arm: 'a', at: 1 });
+  assert.equal(n0.provenance, 'natural', '缺 provenance 的旧记录必须默认 natural');
+  const t1 = normalizeTrial({ id: 't1', kind: 'k', ctx: 'c', arm: 'a', at: 2, provenance: 'test' });
+  assert.equal(t1.provenance, 'test');
+  assert.equal(normalizeTrial({ id: 'bad', kind: 'k', ctx: 'c', arm: 'a', provenance: 'prod' }), null, '非法 provenance 必须拒');
+  const list = [
+    normalizeTrial({ id: 'n1', kind: 'k', ctx: 'c', arm: 'a', at: 10, status: 'closed', outcome: { source: 'tool', value: 1, at: 11 } }),
+    normalizeTrial({ id: 'n2', kind: 'k', ctx: 'c', arm: 'a', at: 12, status: 'closed', outcome: { source: 'tool', value: 0, at: 13 } }),
+    normalizeTrial({ id: 't1', kind: 'k', ctx: 'c', arm: 'a', at: 14, provenance: 'test', status: 'closed', outcome: { source: 'tool', value: 1, at: 15 } }),
+    normalizeTrial({ id: 't2', kind: 'k', ctx: 'c', arm: 'a', at: 16, provenance: 'test', status: 'closed', outcome: { source: 'tool', value: 0, at: 17 } }),
+    normalizeTrial({ id: 't3', kind: 'k', ctx: 'c', arm: 'a', at: 18, provenance: 'test', status: 'closed', outcome: { source: 'tool', value: 1, at: 19 } })
+  ];
+  assert.deepEqual(countsByArm(list, 'c'), { a: { wins: 1, losses: 1 } }, 'countsByArm 默认必须排除 test');
+  assert.deepEqual(countsByArm(list, 'c', { includeTest: true }), { a: { wins: 3, losses: 2 } }, '审计模式可包含 test');
+  const rowAll = tallyTrials(list)[0];
+  assert.equal(rowAll.total, 5);
+  assert.equal(rowAll.testCount, 3);
+  const rowTest = tallyTrials(list, { provenance: 'test' })[0];
+  assert.equal(rowTest.total, 3);
+  assert.equal(rowTest.wins, 2);
+  const merged = mergeTrials([], list);
+  assert.equal(merged.find(function (x) { return x.id === 't1'; }).provenance, 'test', '归并后 provenance 丢失');
 });

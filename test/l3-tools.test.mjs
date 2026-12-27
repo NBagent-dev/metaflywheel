@@ -23,15 +23,15 @@ function tool(tools, name) {
   assert.ok(t, '工具未注册：' + name);
   return t;
 }
-function addClosed(deps, id, ctx, arm, value, source) {
-  const o = openTrial(deps.state.trials, { id: id, kind: 'k', ctx: ctx, arm: arm, at: 1000 });
+function addClosed(deps, id, ctx, arm, value, source, provenance) {
+  const o = openTrial(deps.state.trials, { id: id, kind: 'k', ctx: ctx, arm: arm, at: 1000, provenance: provenance });
   const c = closeTrial(o.list, id, { source: source || 'tool', value: value, at: 1001 });
   assert.ok(c.entry, '测试夹具建试次失败：' + c.reason);
   deps.state.trials = c.list;
 }
-function bulk(deps, ctx, arm, wins, losses, prefix) {
-  for (let i = 0; i < wins; i++) addClosed(deps, prefix + '-w' + i, ctx, arm, 1);
-  for (let i = 0; i < losses; i++) addClosed(deps, prefix + '-l' + i, ctx, arm, 0);
+function bulk(deps, ctx, arm, wins, losses, prefix, provenance) {
+  for (let i = 0; i < wins; i++) addClosed(deps, prefix + '-w' + i, ctx, arm, 1, 'tool', provenance);
+  for (let i = 0; i < losses; i++) addClosed(deps, prefix + '-l' + i, ctx, arm, 0, 'tool', provenance);
 }
 
 test('① 工具已注册且保留原有 mpm_* 工具（加工具不是替换）', () => {
@@ -176,4 +176,43 @@ test('⑤ 晋升只看指定 ctx：其它上下文的胜负不能进同一个门
   r = await policy.execute({ action: 'show', ctx: 'target' }, {});
   assert.equal(r.ok, true);
   assert.match(r.report, /ctx=target/);
+});
+
+test('⑥ P614 来源隔离：test 试次不计入 policy 统计；mode 切换自动试次来源；错误值被拒', async () => {
+  const deps = mkDeps();
+  const tools = makeTools(deps);
+  const trial = tool(tools, 'mpm_trial');
+  const policy = tool(tools, 'mpm_policy');
+  let r = await trial.execute({ action: 'mode' }, {});
+  assert.equal(r.ok, false, 'mode 缺 provenance 被收');
+  r = await trial.execute({ action: 'mode', provenance: 'test' }, {});
+  assert.equal(r.ok, true);
+  assert.equal(deps.state.trialProvenance, 'test');
+  r = await trial.execute({ action: 'mode', provenance: 'bogus' }, {});
+  assert.equal(r.ok, false);
+  assert.equal(deps.state.trialProvenance, 'test', '非法 mode 改掉了来源');
+  r = await trial.execute({ action: 'mode', provenance: 'natural' }, {});
+  assert.equal(deps.state.trialProvenance, 'natural');
+
+  r = await trial.execute({ action: 'open', kind: 'failure', ctx: 'c', arm: 'lesson', provenance: 'test' }, {});
+  assert.equal(r.ok, true);
+  assert.match(r.report, /来源=test/);
+  r = await trial.execute({ action: 'open', kind: 'failure', ctx: 'c', arm: 'lesson', provenance: 'bogus' }, {});
+  assert.equal(r.ok, false, 'open 接受非法 provenance');
+  deps.state.trials = [];
+
+  await policy.execute({ action: 'set', arms: '["lesson","lesson-short"]' }, {});
+  bulk(deps, 'c', 'lesson', 0, 30, 'pt-a', 'test');
+  bulk(deps, 'c', 'lesson-short', 30, 0, 'pt-b', 'test');
+  r = await policy.execute({ action: 'show' }, {});
+  assert.equal(r.ok, true);
+  assert.match(r.report, /lesson：胜 0 · 负 0 · n=0/, 'test 试次进入了现任统计');
+  assert.match(r.report, /测试来源试次 60 条已排除/);
+  assert.match(r.report, /α=0.05/, '新统计口径未显示');
+  r = await policy.execute({ action: 'promote', ctx: 'c', challenger: 'lesson-short' }, {});
+  assert.equal(r.ok, false, '只有 test 试次也够格晋升');
+  assert.match(r.report, /insufficient-sample/);
+  assert.deepEqual(deps.state.policy.arms, ['lesson', 'lesson-short']);
+  r = await trial.execute({ action: 'list' }, {});
+  assert.match(r.report, /其中测试来源 60 条/);
 });
