@@ -90,9 +90,9 @@
 
 ## 6. 第一片落在代码里的改动
 
-新模块：`trials.mjs`、`bandit.mjs`、`verifiers.mjs`（P608）与 `auto-trials.mjs`（P609）。新工具：`mpm_trial`（动作 open、close、list）与 `mpm_policy`（动作 show、set、promote、reset）。新判据：`test/trials.test.mjs`（7 条）、`test/bandit.test.mjs`（9 条）、`test/verifiers.test.mjs`（4 条）、`test/l3-tools.test.mjs`（5 条）——用真实工具处理器对一本小型假账本执行端到端调用；`test/auto-trials.test.mjs`（10 条）——覆盖自动链，并静态检查宿主是否仍在 try 块内调用它；`test/lesson-arms.test.mjs`（9 条，P612）——覆盖 legacy 回退、教训臂过滤与顺序、确定性 80/20 分臂、两种渲染、试次记录实际臂、宿主接线与纯函数闭环。全量判据现为 438 条。
+新模块：`trials.mjs`、`bandit.mjs`、`verifiers.mjs`（P608）与 `auto-trials.mjs`（P609）。新工具：`mpm_trial`（动作 open、close、list）与 `mpm_policy`（动作 show、set、promote、reset）。新判据：`test/trials.test.mjs`（7 条）、`test/bandit.test.mjs`（9 条）、`test/verifiers.test.mjs`（4 条）、`test/l3-tools.test.mjs`（5 条）——用真实工具处理器对一本小型假账本执行端到端调用；`test/auto-trials.test.mjs`（10 条）——覆盖自动链，并静态检查宿主是否仍在 try 块内调用它；`test/lesson-arms.test.mjs`（9 条，P612）——覆盖 legacy 回退、教训臂过滤与顺序、确定性 80/20 分臂、两种渲染、试次记录实际臂、宿主接线与纯函数闭环；`test/failure-map.test.mjs` 新增 4 条负控（P613）——成功命令打印含错误短语的源码不再开试次。全量判据现为 442 条。
 
-改动点：`state.mjs` 恢复并落盘 `trials`、`policy`、`agendaWeights`；`host.js` 初始化两个新字段，并在 `tools/post-execute` 钩子里调用 `recordToolOutcome`——只有试次开或关时才落盘，整段在自己的 fail-open try 块内；`tools.mjs` 注册两个工具及其 import；`i18n.mjs` 为两个工具及全部 16 个参数补英文描述；`test/persist-keys.test.mjs` 登记三个落盘键并注明看守者；`test/stability.test.mjs` 把两个工具登记为默认只读的查询类。P612 另改 `triggers.mjs`（`chooseLessonArm` 与 `renderTrigger` 的臂参数）、`auto-trials.mjs`（`recordToolOutcome` 接受实际渲染的臂）与 `host.js`（按「失败类别|工具|时刻」种子分臂，并把同一臂传给试次与渲染；分臂本身 fail-open）。
+改动点：`state.mjs` 恢复并落盘 `trials`、`policy`、`agendaWeights`；`host.js` 初始化两个新字段，并在 `tools/post-execute` 钩子里调用 `recordToolOutcome`——只有试次开或关时才落盘，整段在自己的 fail-open try 块内；`tools.mjs` 注册两个工具及其 import；`i18n.mjs` 为两个工具及全部 16 个参数补英文描述；`test/persist-keys.test.mjs` 登记三个落盘键并注明看守者；`test/stability.test.mjs` 把两个工具登记为默认只读的查询类。P612 另改 `triggers.mjs`（`chooseLessonArm` 与 `renderTrigger` 的臂参数）、`auto-trials.mjs`（`recordToolOutcome` 接受实际渲染的臂）与 `host.js`（按「失败类别|工具|时刻」种子分臂，并把同一臂传给试次与渲染；分臂本身 fail-open）。P613 收紧 `failureToAction`：edit-blocked 只对编辑类工具且只读前 5 行，id-guess 只对 mpm_* 账本工具且只读前 5 行，path-guess 只对文件类工具且只读前 5 行，pwsh-inline-fail 只读尾部 3 行。
 
 英文 i18n 判据要求每个工具名与参数名都有英文条目。两个工具在空参数下都默认执行只读动作，所以在稳定性判据里归入查询类。试次工具拒绝非外生来源的结果，端到端判据通过真实处理器验证了这次拒绝。
 
@@ -106,13 +106,13 @@
 - 臂表在任何数据收集之前用 `mpm_policy set` 登记，上下文串也在同一时刻固定。结果已知之后补写的预注册不是预注册。
 - 晋升要求每臂 15 条已结算试次以及第 4 节的其余门。在此之前现任保持不动。
 
-现状：自 P609 起，这场实验的记录半边已经自动运行。在 `tools/post-execute` 钩子里，`recordToolOutcome` 会在一次已分类的失败伴随已展示的触发器教训时，开一条 `auto-lesson` 试次（上下文等于失败类别，episode 等于工具名，臂等于实际渲染的臂，没有登记教训臂时为 `lesson-shown`）。同一工具的下一次动作结算最新的未结算自测试次：成功记 1、来源 `tool`；失败记 0、来源 `tool`，若同类失败重犯则来源 `recurrence`。记账工具被忽略，人工试次不被碰，没有展示教训或类别未知的失败不会开新试次，整段 fail-open。自 P612 起，钩子先按「失败类别|工具|时刻」种子分臂并按该臂渲染，再让试次记录同一个臂。结果的好坏受失败分类器限制：`failureToAction` 认不出的失败形态，若结果自身没带错误标志，可能被算作成功。
+现状：自 P609 起，这场实验的记录半边已经自动运行。在 `tools/post-execute` 钩子里，`recordToolOutcome` 会在一次已分类的失败伴随已展示的触发器教训时，开一条 `auto-lesson` 试次（上下文等于失败类别，episode 等于工具名，臂等于实际渲染的臂，没有登记教训臂时为 `lesson-shown`）。同一工具的下一次动作结算最新的未结算自测试次：成功记 1、来源 `tool`；失败记 0、来源 `tool`，若同类失败重犯则来源 `recurrence`。记账工具被忽略，人工试次不被碰，没有展示教训或类别未知的失败不会开新试次，整段 fail-open。自 P612 起，钩子先按「失败类别|工具|时刻」种子分臂并按该臂渲染，再让试次记录同一个臂。结果的好坏受失败分类器限制：`failureToAction` 认不出的失败形态，若结果自身没带错误标志，可能被算作成功。P613 在实测到「成功命令打印源码却开出假试次」之后收紧了分类器：错误短语按工具类型门控且只读头部，shell 退出码只读尾部；新增负控证明成功命令打印错误短语不再开试次。
 
 对照半边现在已对一个旋钮生效。两臂登记进 `policy.arms` 之后，`chooseLessonArm` 把该表过滤为认识的教训臂（`lesson-full`、`lesson-compact`），第一个当作现任，按确定性种子分臂；`renderTrigger` 把紧凑臂渲染成每条触发器一行，保留教训正文与沉积 ID，只省略证据行。自动试次记录同一个臂。边界仍然写明：未识别的臂 id 被忽略并回退到完整渲染；结果仍只有下一次同工具动作是否成功；现任/挑战者顺序在所有失败类别间共享，尽管晋升按 `ctx` 评估；探索固定为 20%；用户裁决与外部托管的验收器尚未接入这个回路。
 
 ## 8. 边界、失效模式与下一步
 
-1. 自报被排除在结果之外，但分类器与试次记录器仍由同一个代理编写。独立性必须来自托管：外部验收器、用户裁决，或试次之前提交的 commit。否则同一个代理会学会钻分类器的空子。自动钩子继承同一弱点：失败分类是从工具文本推断出来的，可能误判；含糊的形态应当排除，不去猜。
+1. 自报被排除在结果之外，但分类器与试次记录器仍由同一个代理编写。独立性必须来自托管：外部验收器、用户裁决，或试次之前提交的 commit。否则同一个代理会学会钻分类器的空子。自动钩子继承同一弱点：失败分类是从工具文本推断出来的，可能误判；含糊的形态应当排除，不去猜。P613 移除了一类已实测的误报（成功命令打印源码），但读取工具输出的分类器仍可能被别的输出形态骗过。
 2. 样本量很小。要区分 10% 与 5% 的失败率，每臂需要数百条已结算试次。门槛用慢晋升换来了抗噪声，并不能凭空造出数据里没有的信息。
 3. 冻结模型是天花板。这个回路能让上下文、规则与排序更好地使用现有能力，不能产生新能力，也不会产生想要。意识面板里代表「有一样不经安排就发生」的那一项仍然没有字段，本设计不改变这一点。
 4. 非平稳是常态。宿主更新、模型更换、账本增长都会改变环境。一个已晋升的臂在变化之后可能不再正确；策略历史的存在是为了能够回退，自动重评尚未实现。

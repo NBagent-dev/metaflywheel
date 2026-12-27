@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { failureToAction, isShellTool, collectText } from '../engine/modules/triggers.mjs';
+import { recordToolOutcome } from '../engine/modules/auto-trials.mjs';
 
 test('① edit 被读守卫拒 ⇒ edit-blocked（今晚真被拒过两次的那个）', () => {
   assert.equal(failureToAction('edit', "cannot modify: file has not been read — read the file, then retry"), 'edit-blocked');
@@ -67,4 +68,37 @@ test('⑨ collectText 只取 {type:text}，不把结构化字段塞进正则', (
   assert.equal(collectText({}), '');
   assert.equal(collectText(null), '');
   assert.equal(collectText({ content: 'not-an-array' }), '');
+});
+
+test('⑫ P613 负控：打印源码的 shell 输出不触发 edit-blocked', () => {
+  const phrase = ['has not', 'been read'].join(' ');
+  assert.equal(failureToAction('pwsh', phrase + '\nrest'), null, 'pwsh 输出含读守卫短语被误判');
+  assert.equal(failureToAction('pwsh', 'const re = /' + phrase + '/i;\nconsole.log(re);'), null);
+  assert.equal(failureToAction('edit', phrase), 'edit-blocked', '编辑类工具的真实报错仍必须认');
+});
+
+test('⑬ P613：id-guess 只认账本工具；path-guess 只看头部', () => {
+  const idMsg = 'links 里有账本中不存在的沉积' + ' ID：P543-M453';
+  assert.equal(failureToAction('pwsh', idMsg), null, 'pwsh 打印拒绝语被误判为 id-guess');
+  assert.equal(failureToAction('mpm_deposit', idMsg), 'id-guess', '账本工具的真实拒绝仍必须认');
+  const deep = ['ok', 'l2', 'l3', 'l4', 'l5', 'not found later'].join('\n');
+  assert.equal(failureToAction('read', deep), null, '文件内容深处出现 not found 被当成读失败');
+  assert.equal(failureToAction('read', 'not found'), 'path-guess', '头部错误仍必须认');
+});
+
+test('⑭ P613：退出码短语只认尾部 3 行', () => {
+  const marker = '[exit ' + 'code: 1]';
+  assert.equal(failureToAction('pwsh', 'echo "' + marker + '"\nline2\nline3\nline4\nline5\n[exit code: 0]'), null, '输出中部引用退出码字样被误判');
+  assert.equal(failureToAction('pwsh', 'line1\nline2\nline3\nline4\n' + marker), 'pwsh-inline-fail', '尾部真实退出码仍必须认');
+});
+
+test('⑮ P613 闭环负控：打印源码的成功 pwsh 不产生自动试次', () => {
+  const phrase = ['has not', 'been read'].join(' ');
+  const marker = '[exit ' + 'code: 1]';
+  const text = 'const re = /' + phrase + '/i;\nconsole.log("' + marker + '");\nline3\nline4\nline5\n[exit code: 0]';
+  const tf = failureToAction('pwsh', text);
+  assert.equal(tf, null);
+  const r = recordToolOutcome([], { tool: 'pwsh', failed: !!tf, actionType: tf, lessonShown: false, at: 1000 });
+  assert.equal(r.opened, null);
+  assert.equal(r.list.length, 0);
 });
