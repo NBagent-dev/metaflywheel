@@ -2,7 +2,7 @@
 
 **English** · [简体中文](l3-external-loop.zh-CN.md)
 
-This document is the design and the first code slice of an outer reinforcement-learning loop that operates while model weights stay frozen. It defines the loop, lists the invariants enforced by judges, and states plainly what is not implemented. Nothing here is a claim about consciousness: the object of study is a system whose future behavior is changed by externally measured consequences.
+This document is the design and the current implementation state of an outer reinforcement-learning loop that operates while model weights stay frozen. It defines the loop, lists the invariants enforced by judges, and states plainly what is not implemented. Nothing here is a claim about consciousness: the object of study is a system whose future behavior is changed by externally measured consequences.
 
 ## 1. What L3 means in this repository
 
@@ -14,7 +14,7 @@ Three levels were used in the design discussion, and they are a roadmap, not an 
 | L2 | Full outer loop | L1 plus automatic exposure and outcome hooks, live arm consumption, frozen verifier custody, automatic fallback |
 | L3 | Everything outside the frozen model | L2 running continuously against an environment that cannot be edited by the agent being shaped, with independent verification and real consequences |
 
-The repository is at the start of L3 in this narrow sense: the data structures and the selection arithmetic are written and judged, while the automatic hook that would make the loop run by itself is still absent. That gap is stated in sections 6 and 7 instead of being hidden behind the label.
+The repository is at the start of L3 in this narrow sense. The data structures and the selection arithmetic are written and judged. Since P609 one automatic segment of the loop runs without self-report: a failed action with a displayed lesson opens a trial, and the next action of the same tool settles it. What remains absent is a real challenger arm and any live code that reads arm order; the loop therefore collects single-arm data today and runs no randomized comparison. That gap is stated in sections 6 and 7 instead of being hidden behind the label.
 
 The RL mapping used here:
 
@@ -75,7 +75,7 @@ An arm is a candidate practice that changes one knob. The pure module `engine/mo
 - `shouldPromote(champion, challenger)` has four hard gates: at least 15 settled trials per arm, a strictly higher posterior mean (with an optional margin), a one-sided pooled z of at least 1.2816, and an approximate posterior probability of at least 0.9 that the challenger is better. A failure is reported with the failed gate's name.
 - `mpm_policy promote` requires a `ctx` and refuses unless all four gates pass, even when the challenger has a perfect record on a small sample. On success it swaps the challenger into position 0 and appends an entry to the policy history.
 
-The constants are v0 values, not measured optima. The z gate is applied per challenger and no multiple-comparison correction has been implemented yet; with three challengers this is a known source of optimism and should be fixed before any large sweep. Promotion changes only the stored arm order. No prompt-assembly code reads that order in this slice, so a promotion cannot alter live behavior yet.
+The constants are v0 values, not measured optima. The z gate is applied per challenger and no multiple-comparison correction has been implemented yet; with three challengers this is a known source of optimism and should be fixed before any large sweep. Promotion changes only the stored arm order. No prompt-assembly code reads that order in this slice, so a promotion cannot alter live behavior yet. The automatic trials added in P609 all carry the single arm `lesson-shown`.
 
 ## 5. Frozen acceptance verifiers
 
@@ -90,9 +90,9 @@ The limits are important. A hash freeze detects silent edits; it does not stop a
 
 ## 6. What the first slice changes
 
-New modules: `trials.mjs`, `bandit.mjs`, `verifiers.mjs`. New tools: `mpm_trial` with actions open, close and list; `mpm_policy` with actions show, set, promote and reset. New judges: `test/trials.test.mjs` (7), `test/bandit.test.mjs` (9), `test/verifiers.test.mjs` (4), and `test/l3-tools.test.mjs` (5), which calls the real tool handlers against a fake ledger. The full suite grows from 375 to 400 judges.
+New modules: `trials.mjs`, `bandit.mjs`, `verifiers.mjs` (P608) and `auto-trials.mjs` (P609). New tools: `mpm_trial` with actions open, close and list; `mpm_policy` with actions show, set, promote and reset. New judges: `test/trials.test.mjs` (7), `test/bandit.test.mjs` (9), `test/verifiers.test.mjs` (4), `test/l3-tools.test.mjs` (5), which calls the real tool handlers against a fake ledger, and `test/auto-trials.test.mjs` (10), which covers the automatic chain and statically checks that the host still calls it inside a try block. The full suite grows from 375 to 410 judges.
 
-Modified points: `state.mjs` restores and persists `trials`, `policy` and `agendaWeights`; `host.js` initializes the two new fields; `tools.mjs` registers the two tools and their imports; `i18n.mjs` gains English descriptions for both tools and all 16 parameters; `test/persist-keys.test.mjs` registers the three persisted keys and comments on their guardians; `test/stability.test.mjs` registers both tools as query-default read entries.
+Modified points: `state.mjs` restores and persists `trials`, `policy` and `agendaWeights`; `host.js` initializes the two new fields and calls `recordToolOutcome` in the `tools/post-execute` hook, persisting only when a trial opens or closes, inside its own fail-open try block; `tools.mjs` registers the two tools and their imports; `i18n.mjs` gains English descriptions for both tools and all 16 parameters; `test/persist-keys.test.mjs` registers the three persisted keys and comments on their guardians; `test/stability.test.mjs` registers both tools as query-default read entries.
 
 The English i18n judge requires every tool name and every parameter name to have an English entry. Both tools default to a read-only action on empty arguments, so they are classified with the query entries in the stability judge. The trial tool rejects an outcome whose source is not exogenous, and the end-to-end judge exercises that rejection through the real handler.
 
@@ -106,14 +106,16 @@ The first experiment is deliberately small and tied to the most frequent immedia
 - The arm list is registered with `mpm_policy set` before any data is collected, and the context string is fixed at the same time. A pre-registration written after the outcomes are known is not a pre-registration.
 - Promotion requires 15 settled trials per arm and the other gates in section 4. Until then the incumbent stays in place.
 
-Status: this experiment is not running automatically. Trials can be opened and closed by hand through `mpm_trial`; the hooks that would create exposure and close the outcome from `tools/post-execute` or the result listener do not exist yet, and the arm order is not read when a lesson is rendered. The next slice is to add those hooks behind a default-off switch, with fail-open behavior, so that a broken hook cannot affect the tool chain.
+Status: since P609 the recording half of this experiment runs automatically. In the `tools/post-execute` hook, `recordToolOutcome` opens an `auto-lesson` trial (arm `lesson-shown`, context equal to the failure class, episode equal to the tool name) when a classified failure was accompanied by a displayed trigger lesson. The next action of the same tool settles the newest open auto trial: success is value 1 with source `tool`; a failure is value 0 with source `tool`, or source `recurrence` when the same failure class recurs. Ledger tools are ignored, manual trials are never touched, a failure without a shown lesson or without a known class opens nothing, and the whole block is fail-open. The outcome is only as good as the failure classifier: a failure shape that `failureToAction` does not recognise can be counted as a success unless the result itself carries an error flag.
+
+The comparison half is still absent. Every automatic trial has the same arm, no challenger is rendered, and no live code reads the arm order. The next slice is to render a challenger lesson variant for one knob behind a deterministic 80/20 assignment, with the incumbent unchanged by default.
 
 ## 8. Limits and next steps
 
-1. Self-report is excluded from outcomes, but the classifier and the trial recorder are still written by the same agent. Independence has to come from custody: an external verifier, a user verdict, or a commit made before the trial. The same agent can otherwise learn to game the classifier.
+1. Self-report is excluded from outcomes, but the classifier and the trial recorder are still written by the same agent. Independence has to come from custody: an external verifier, a user verdict, or a commit made before the trial. The same agent can otherwise learn to game the classifier. The automatic hook inherits this weakness: failure classification is inferred from tool text and can misjudge; ambiguous shapes should be excluded rather than guessed.
 2. Sample sizes are small. A difference between a 10% and a 5% failure rate requires hundreds of settled trials per arm. The gates protect against noise at the cost of slow promotion, and they do not create information that the data does not contain.
 3. The frozen model is a ceiling. This loop can make the context, the rules and the ordering better at using existing capabilities. It cannot produce a new capability, and it does not produce desire. The awareness panel item that would represent "something that happens without arrangement" remains without a field, and this design does not change that.
 4. Non-stationarity is expected. Host updates, model swaps and ledger growth change the environment. A promoted arm can be wrong after such a change; the policy history exists so that a fallback is possible, but automatic re-evaluation is not implemented.
 5. The paper has not recorded this layer. `docs/theory.md` and `docs/theory.zh-CN.md` read as 0 for the terms `outer loop` / `trial ledger` and `外循环` / `试次账本`. The paper-coverage judge carries this as a pending-author entry; the paper text is owned by its author and is not edited by code.
 
-Next steps, in order: (1) automatic exposure and outcome hooks on the failure path, default off and fail-open; (2) a verifier tool with pinned digests and an explicit user-verdict input; (3) live consumption of the incumbent arm in the trigger or preaction rendering path with deterministic 80/20 assignment; (4) data collection until the gates can be evaluated, followed by promotion only through the gate; (5) a paper update authored by the same owner as the rest of the theory text. Each step needs a negative control that fails when the step is removed, because a loop that cannot fail visibly is indistinguishable from decoration.
+Next steps, in order: (1) a second lesson-rendering arm for one knob, with deterministic 80/20 assignment and the incumbent as default; (2) a verifier tool with pinned digests and an explicit user-verdict input; (3) live consumption of arm order in the trigger or preaction rendering path; (4) data collection until the gates can be evaluated, followed by promotion only through the gate; (5) a paper update authored by the same owner as the rest of the theory text. The first item of the earlier list (automatic exposure and outcome on the failure path) landed in P609. Each step needs a negative control that fails when the step is removed, because a loop that cannot fail visibly is indistinguishable from decoration.
