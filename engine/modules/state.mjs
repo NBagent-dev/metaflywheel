@@ -112,6 +112,7 @@ import { t } from "./i18n.mjs";                 // ★P620：渲染面一律走�
 import { mergeUnknowns } from "./unknowns.mjs";          // ★P517③：未核清单（记忆的另一半：我不知道的东西）
 import { mergeHits } from "./hits.mjs";                  // ★P519：回流（命中的处置必须留痕）
 import { mergeAdopts } from "./adopt.mjs";               // ★P526：采用（动手前检索并真的采用）
+import { mergeTrials } from "./trials.mjs";             // ★P608 L3：试次账本（选择→外生结果）
 import { formatEventLine, trimEventLines } from "./events-log.mjs";   // ★P594③：增量日志（**旁路**：失败不影响落盘）
 
 export function mergePresenceInto(perception, lastActive, pres) {
@@ -216,7 +217,15 @@ async function restoreImpl(e) {
     // ★P519：**回流**——命中的处置记录。归并而非覆盖（同一纪律）。
     e.state.hits = mergeHits(e.state.hits, (best.data && best.data.hits) || []);
     // ★P526：**采用**（动手前检索并真的采用）。归并而非覆盖——否则回环率跨代即失真。
-    e.state.adopts = mergeAdopts(e.state.adopts, (best.data && best.data.adopts) || []);
+  e.state.adopts = mergeAdopts(e.state.adopts, (best.data && best.data.adopts) || []);
+  // ★P608 L3：**试次账本**——选择与外生结果的配对记录。归并而非覆盖（P514 纪律）；
+  //   mergeTrials 内部让 closed 压过 open，否则重启/懒加载会把已结算的试次变回未结算。
+  e.state.trials = mergeTrials(e.state.trials, (best.data && best.data.trials) || []);
+  // ★P608：议程权重「写入✓ 回显✓ 恢复✗」的修复之一（另一处在 persist 的 plain）。
+  //   此前 mpm_weights set 写的 d.state.agendaWeights 既不落盘也不恢复 ⇒ 重启即回出厂。
+  e.state.agendaWeights = (best.data && best.data.agendaWeights) || undefined;
+  // ★P608 L3：策略臂登记（预注册）。null = 未登记；有值就必须跨重启存活，否则"预注册"是谎言。
+  e.state.policy = (best.data && best.data.policy) || null;
     // Schema migration on restore: backfill fields introduced after a
     // problem was first persisted. Never assume new fields exist on old state.
     for (const bk in e.state.problems) {
@@ -331,7 +340,13 @@ async function persistImpl(e) {
     // ★P519：回流——命中与处置（未处置必须可见）。空数组也落盘（schema 口径同前）。
     hits: Array.isArray(e.state.hits) ? e.state.hits.slice(-300) : [],
     // ★P526：采用（动手前检索并真的采用）——回环率的唯一数据源。空数组也落盘（schema 口径同前）。
-    adopts: Array.isArray(e.state.adopts) ? e.state.adopts.slice(-300) : [],
+  adopts: Array.isArray(e.state.adopts) ? e.state.adopts.slice(-300) : [],
+  // ★P608 L3：**试次账本**（选择→外生结果）。空数组也落盘（schema 口径同 adopts）。
+  trials: Array.isArray(e.state.trials) ? e.state.trials.slice(-600) : [],
+  // ★P608 L3：策略臂登记（预注册）。null = 未登记（不启用任何实验）。
+  policy: (e.state.policy && typeof e.state.policy === 'object') ? e.state.policy : null,
+  // ★P608：议程权重（P593 的 set 写入）—— 此前没进 plain ⇒ 重启即失。
+  agendaWeights: e.state.agendaWeights === undefined ? undefined : (e.state.agendaWeights || null),
     // ★P511：用户在场证据——**没观测到就省略（undefined），不写 0/null**：
     //   写 0 会伪造"用户从未说过话"，写 null 会擦掉磁盘上已有的值（rhythm 那次就是这么丢的）。
     presence: (function () {

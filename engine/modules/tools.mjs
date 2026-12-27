@@ -18,6 +18,8 @@ import { sedimentCacheGet, retrieveTop } from "./retrieval.mjs";
 import { persistNote } from "./state.mjs";
 import { localizeTools } from "./i18n.mjs";   // ★P603②：工具描述走 locale（zh 用源码原文，en 用 TOOL_EN）
 import { rhythmOf, normalizeRhythm, rhythmLine } from "./rhythm.mjs";
+import { openTrial, closeTrial, tallyTrials, countsByArm } from "./trials.mjs";   // ★P608 L3：试次账本（选择→外生结果）
+import { validateArms, shouldPromote, posterior } from "./bandit.mjs";   // ★P608 L3：策略臂（晋升硬门槛）
 
 // ══ P482 账本可达性三件套（A 强制 / B 便宜 / C 可见）══════════════════════
 // 起因（2026-10-10 实测）：401 条沉积里只有 13 条参与过任何关联、引用边仅 10 条，
@@ -1243,6 +1245,193 @@ export function makeTools(deps) {
       { properties: { text: { type: 'string', description: '第一人称叙述正文（≤400 字），写语气不写数据' } } },
       ['text'],
       (args, exec) => toolNarrate(d, args, exec)
+    ),
+    // ★P608 L3：试次账本——没有「选择↔结果」的配对就没有信用归因，外循环 RL 只剩记账。
+    mkTool(
+      'mpm_trial',
+      'MPM L3 试次账本(P608)：记录一次「选择 → 外生结果」的配对——外循环 RL 的信用归因单位。open：登记试次（kind/ctx/arm 必填，episode/claim/metric 可选），返回试次 id；close：只收外生来源（source: user|verifier|tool|recurrence）与二元结果（value: 0|1）——**自报不算奖励**；已关闭的试次不可重开、不可改分；list：列出试次与按 ctx+arm 的计数（未关闭的不计入胜负）。',
+      {
+        properties: {
+          action: { type: 'string', description: 'open（开试次）| close（用外生结果关闭）| list（默认，查看）' },
+          id: { type: 'string', description: 'close：open 返回的试次 id' },
+          kind: { type: 'string', description: 'open 必填：决策种类（如 failure-lesson）' },
+          ctx: { type: 'string', description: 'open 必填：在哪个上下文里比较（如 edit-blocked）' },
+          arm: { type: 'string', description: 'open 必填：该试次用的是哪个策略臂' },
+          episode: { type: 'string', description: 'open 可选：所属回合 / 工具名' },
+          claim: { type: 'string', description: 'open 可选：预注册的预期（事前写）' },
+          metric: { type: 'string', description: 'open 可选：结局度量的名字' },
+          value: { type: 'number', description: 'close 必填：二元结果 0=失败 / 1=成功' },
+          source: { type: 'string', description: 'close 必填：外生来源 user|verifier|tool|recurrence（self/模型自评不收）' },
+          note: { type: 'string', description: 'close 可选：证据或备注' }
+        }
+      },
+      [],
+      async function (args) {
+        const d = CURRENT_DEPS;
+        const act = String(args.action || 'list').toLowerCase();
+        if (act === 'open') {
+          const r = openTrial(d.state.trials, {
+            id: args.id, kind: args.kind, ctx: args.ctx, arm: args.arm, episode: args.episode,
+            claim: args.claim, metric: args.metric, at: Date.now()
+          });
+          if (!r.entry) return { ok: false, report: '未开试次：' + r.reason };
+          d.state.trials = r.list;
+          const pr = await d.persist();
+          return {
+            ok: true,
+            report: '已开试次 ' + r.entry.id + '（ctx=' + r.entry.ctx + ' · arm=' + r.entry.arm + '）——结果只能由外生来源关闭'
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'close') {
+          const rawV = args.value;
+          const num = (rawV === 0 || rawV === 1) ? rawV : ((rawV === '0' || rawV === '1') ? Number(rawV) : NaN);
+          const r = closeTrial(d.state.trials, String(args.id || ''), {
+            source: args.source,
+            value: (rawV === undefined || rawV === null || rawV === '') ? null : num,
+            note: args.note, at: Date.now()
+          });
+          if (!r.entry) return { ok: false, report: '未关闭：' + r.reason };
+          d.state.trials = r.list;
+          const pr = await d.persist();
+          const o = r.entry.outcome;
+          return {
+            ok: true,
+            report: '已关闭试次 ' + r.entry.id + '：' + (o.value === 1 ? '胜（1）' : '负（0）')
+              + ' · 来源 ' + o.source + (o.note ? ' · ' + o.note : '')
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'list') {
+          const list = Array.isArray(d.state.trials) ? d.state.trials : [];
+          if (!list.length) return { ok: true, report: '（还没有试次——没有试次就没有信用归因：外循环 RL 尚未起步）' };
+          const rows = tallyTrials(list);
+          const lines = rows.map(function (r) {
+            const src = Object.keys(r.bySource).map(function (k) { return k + '=' + r.bySource[k]; }).join('·') || '—';
+            return '  ' + r.ctx + ' / ' + r.arm + '：共 ' + r.total + ' · 已结算 ' + (r.wins + r.losses)
+              + '（胜 ' + r.wins + ' · 负 ' + r.losses + '）· 未结算 ' + r.open + ' · 来源 ' + src;
+          });
+          const openList = list.filter(function (x) { return x.status === 'open'; }).slice(-8).map(function (x) {
+            return '  ' + x.id + ' [' + x.ctx + ' / ' + x.arm + ']' + (x.claim ? '：' + x.claim : '');
+          });
+          return {
+            ok: true,
+            report: '试次账本：' + list.length + ' 条（上限 600）\n' + lines.join('\n')
+              + (openList.length ? '\n未结算试次（最近 8 条）：\n' + openList.join('\n') : '')
+          };
+        }
+        return { ok: false, report: 'action 只认 open / close / list，收到「' + act + '」' };
+      }
+    ),
+    // ★P608 L3：策略臂登记与晋升判定——默认臂不动；样本不足、优势不显著一律不晋升。
+    mkTool(
+      'mpm_policy',
+      'MPM L3 策略臂(P608)：一个只改一个旋钮的候选做法 = 一个臂；**第一个臂 = 现任**（champion），其余是挑战者。set：登记 1~4 个臂（JSON 数组，第一个是现任）；show：打印各臂的 Beta-Bernoulli 后验与晋升四道门判定（每臂样本≥15、均值更高、z≥1.2816、P(优)≥0.9）；promote：只在四道门全过时把挑战者提为现任（留历史、可回退），否则拒绝并报出没过哪道门；reset：清空臂表（历史保留）。登记/晋升都落盘。★v0 只做预注册与判定，不改任何线上行为执行点。',
+      {
+        properties: {
+          action: { type: 'string', description: 'show（默认）| set | promote | reset' },
+          arms: { type: 'string', description: 'set：JSON 数组（1~4 个臂 id，第一个是现任），如 ["lesson","lesson-short"]' },
+          ctx: { type: 'string', description: 'promote 必填：在哪个上下文中比较；show 可选过滤' },
+          challenger: { type: 'string', description: 'promote 必填：要检验的挑战者臂 id' },
+          note: { type: 'string', description: 'promote 可选：为什么要晋升（进历史）' }
+        }
+      },
+      [],
+      async function (args) {
+        const d = CURRENT_DEPS;
+        const act = String(args.action || 'show').toLowerCase();
+        const pol = (d.state.policy && typeof d.state.policy === 'object') ? d.state.policy : null;
+        if (act === 'set') {
+          let raw = null;
+          try { raw = JSON.parse(String(args.arms || '')); }
+          catch (e) { return { ok: false, report: 'arms 必须是合法 JSON 数组字符串；解析失败：' + (e && e.message ? e.message : '未知') }; }
+          const v = validateArms(raw);
+          if (!v.ok) return { ok: false, report: '未登记：' + v.reason };
+          const history = (pol && Array.isArray(pol.history)) ? pol.history.slice(-20) : [];
+          d.state.policy = { arms: v.ids, history: history, updatedAt: Date.now() };
+          const pr = await d.persist();
+          return {
+            ok: true,
+            report: '已登记策略臂：' + v.ids.join(' → ') + '（第一个是现任）'
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'show') {
+          if (!pol || !Array.isArray(pol.arms) || !pol.arms.length) return { ok: true, report: '（还没有登记策略臂——先用 action=set 登记；一次只改一个旋钮）' };
+          const arms = pol.arms;
+          const ctx = args.ctx ? String(args.ctx) : '';
+          const all = tallyTrials(d.state.trials);
+          const totals = {};
+          for (const id of arms) totals[id] = { wins: 0, losses: 0 };
+          for (const r of all) {
+            if (!totals[r.arm]) continue;
+            if (ctx && r.ctx !== ctx) continue;
+            totals[r.arm].wins += r.wins;
+            totals[r.arm].losses += r.losses;
+          }
+          const lines = arms.map(function (id, i) {
+            const p = posterior(totals[id].wins, totals[id].losses);
+            return '  ' + (i === 0 ? '★现任 ' : '  ') + id + '：胜 ' + p.wins + ' · 负 ' + p.losses
+              + ' · n=' + p.n + ' · 后验均值 ' + p.mean.toFixed(3);
+          });
+          let verdict = '';
+          for (let k = 1; k < arms.length; k++) {
+            const v = shouldPromote(totals[arms[0]], totals[arms[k]]);
+            verdict += '\n  挑战者 ' + arms[k] + ' vs 现任 ' + arms[0] + '：'
+              + (v.promote ? '**够格晋升**' : '不晋升（' + v.reason + '）')
+              + ' · n=' + v.n.champion + '/' + v.n.challenger + ' · 均值 ' + v.means.champion + ' vs ' + v.means.challenger
+              + ' · z=' + (v.z === null ? '—' : v.z) + ' · P(优)=' + (v.prob === null ? '—' : v.prob)
+              + ' · 门[样本' + (v.gates.sample ? '✓' : '✗') + ' 更好' + (v.gates.better ? '✓' : '✗')
+              + ' z' + (v.gates.z ? '✓' : '✗') + ' 后验' + (v.gates.prob ? '✓' : '✗') + ']';
+          }
+          return {
+            ok: true,
+            report: '策略臂（' + (ctx ? 'ctx=' + ctx : '全部上下文') + '，第一个=现任）：\n' + lines.join('\n') + verdict
+              + '\n晋升门：每臂 n≥15 · 均值更高 · z≥1.2816 · P(优)≥0.9（v0，不改线上执行点）'
+          };
+        }
+        if (act === 'promote') {
+          if (!pol || !Array.isArray(pol.arms) || pol.arms.length < 2) return { ok: false, report: '未晋升：还没有可比较的挑战者（至少两个臂）' };
+          const ctx = String(args.ctx || '').trim();
+          if (!ctx) return { ok: false, report: '未晋升：promote 必须给 ctx（在哪个上下文里比较——预注册的一部分）' };
+          const challenger = String(args.challenger || '').trim();
+          const arms = pol.arms;
+          if (!challenger || arms.indexOf(challenger) < 0 || challenger === arms[0]) return { ok: false, report: '未晋升：challenger 必须是 arms 里的一个挑战者（不是现任）' };
+          const c = countsByArm(d.state.trials, ctx);
+          const v = shouldPromote(c[arms[0]] || { wins: 0, losses: 0 }, c[challenger] || { wins: 0, losses: 0 });
+          if (!v.promote) {
+            return {
+              ok: false,
+              report: '拒绝晋升：' + v.reason + '（n=' + v.n.champion + '/' + v.n.challenger
+                + ' · z=' + (v.z === null ? '—' : v.z) + ' · P(优)=' + (v.prob === null ? '—' : v.prob)
+                + ' · 均值 ' + v.means.champion + ' vs ' + v.means.challenger + '）'
+            };
+          }
+          const old = arms[0];
+          const next = [challenger].concat(arms.filter(function (x) { return x !== challenger; }));
+          const history = (Array.isArray(pol.history) ? pol.history : []).slice(-20);
+          history.push({ at: Date.now(), ctx: ctx, from: old, to: challenger, note: String(args.note || '').slice(0, 200), stats: v });
+          d.state.policy = Object.assign({}, pol, { arms: next, history: history, updatedAt: Date.now() });
+          const pr = await d.persist();
+          return {
+            ok: true,
+            report: '已晋升：' + challenger + ' 取代 ' + old + ' 成为现任（ctx=' + ctx + '，四道门全过：z=' + v.z
+              + '，P(优)=' + v.prob + '）——可再 promote 回退；历史 ' + history.length + ' 条'
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'reset') {
+          if (!pol) return { ok: true, report: '（本来就没有策略臂登记）' };
+          d.state.policy = Object.assign({}, pol, { arms: [], updatedAt: Date.now() });
+          const pr = await d.persist();
+          return {
+            ok: true,
+            report: '已清空策略臂表（历史保留 ' + ((Array.isArray(pol.history) ? pol.history.length : 0)) + ' 条）'
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        return { ok: false, report: 'action 只认 show / set / promote / reset，收到「' + act + '」' };
+      }
     ),
   ];
   // ★P603②：**一处包装**而不是改 21 处 —— 描述是数据，不该在 21 个调用点上各写一遍语言分支。

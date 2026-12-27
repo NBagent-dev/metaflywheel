@@ -43,6 +43,15 @@ const ENTRIES = [
       zh: ['金标'],
       en: ['golden']
     }
+  },
+  {
+    id: 'external-loop-trial-ledger',
+    status: 'pending-author',
+    because: 'P608：模型之外的外循环——试次账本 trials、策略臂 policy、冻结验收器 verifiers；论文 §7 测量方法学与 §9 边界尚未记录外部结果与信用归因层。',
+    terms: {
+      zh: ['外循环', '试次账本'],
+      en: ['outer loop', 'trial ledger']
+    }
   }
 ];
 

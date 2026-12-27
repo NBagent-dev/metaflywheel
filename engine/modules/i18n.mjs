@@ -677,6 +677,8 @@ export const TOOL_EN = {
   'mpm_rhythm': 'Show or rewrite my own rhythm: staleness threshold, fire throttle, quiet hours. Bounded, visible, resettable to factory values.',
   'mpm_grant': 'Constitutive executive power: grant / revoke / status. Revocation is sticky until granted again.',
   'mpm_narrate': 'Narrate 2-5 first-person lines about a salient in-turn experience. Signals are attached automatically.',
+  'mpm_trial': 'MPM L3 trial ledger (P608): record one choice paired with an exogenous outcome - the credit-assignment unit of the outer RL loop. action=open registers a trial (kind/ctx/arm required; episode/claim/metric optional) and returns its id; action=close accepts only an exogenous source (user|verifier|tool|recurrence) and a binary value (0|1) - self-report is not a reward; a closed trial cannot be reopened or re-scored; action=list shows trials and counts by ctx+arm (open trials never count as wins or losses).',
+  'mpm_policy': 'MPM L3 policy arms (P608): each arm is a candidate practice that changes one knob; the first arm is the incumbent (champion), the rest are challengers. action=set registers 1-4 arms (JSON array, first = incumbent); action=show prints Beta-Bernoulli posteriors, wins/losses by ctx, and the four promotion gates (n>=15 per arm, higher mean, z>=1.2816, P(better)>=0.9); action=promote moves a challenger to incumbent only when every gate passes (history kept, reversible), otherwise it refuses and names the failed gate; action=reset clears the arm list. Registration and promotion are persisted; v0 does not yet change a live behavior hook.',
   'mpm_setroot': 'Maintenance: set the sediment root explicitly when auto-detection is ambiguous. Migrates the index and files; old files are kept.'
 };
 
@@ -791,7 +793,25 @@ export const TOOL_PARAM_EN = {
   // mpm_flywheel_state
   'mpm_flywheel_state.dummy': 'Placeholder parameter (no effect).',
   // mpm_narrate
-  'mpm_narrate.text': 'First-person narration body (up to 400 characters); write the tone, not the data.'
+  'mpm_narrate.text': 'First-person narration body (up to 400 characters); write the tone, not the data.',
+  // mpm_trial
+  'mpm_trial.action': 'open (register a trial) | close (with an exogenous outcome) | list (default)',
+  'mpm_trial.id': 'close: the trial id returned by open.',
+  'mpm_trial.kind': 'open: kind of decision, e.g. failure-lesson.',
+  'mpm_trial.ctx': 'open: the context in which arms are compared, e.g. edit-blocked.',
+  'mpm_trial.arm': 'open: which policy arm this trial used.',
+  'mpm_trial.episode': 'open optional: the episode or tool name this trial belongs to.',
+  'mpm_trial.claim': 'open optional: what was expected to happen (pre-registration).',
+  'mpm_trial.metric': 'open optional: name of the outcome metric.',
+  'mpm_trial.value': 'close: binary outcome, 0 (loss) or 1 (win).',
+  'mpm_trial.source': 'close: exogenous source only: user | verifier | tool | recurrence (self-report rejected).',
+  'mpm_trial.note': 'close optional: evidence or remark kept with the outcome.',
+  // mpm_policy
+  'mpm_policy.action': 'show (default) | set | promote | reset',
+  'mpm_policy.arms': 'set: JSON array of 1-4 arm ids; the first is the incumbent.',
+  'mpm_policy.ctx': 'promote: the context in which the comparison is made (required); show: optional filter.',
+  'mpm_policy.challenger': 'promote: id of the challenger arm to test against the incumbent.',
+  'mpm_policy.note': 'promote optional: why promotion is requested (kept in history).'
 };
 
 /**

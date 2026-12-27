@@ -35,6 +35,8 @@ const REGIME = {
   'docs/issue-1-reply.md': 'subject',
   'docs/experiment-phenomenal-layer.md': 'quotes',
   'docs/theory.md': 'impersonal',
+  'docs/l3-external-loop.md': 'impersonal',
+  'docs/l3-external-loop.zh-CN.md': 'impersonal',
   'docs/ledger.md': 'generated'
 };
 
@@ -106,6 +108,7 @@ const GROUPS = [
   ['docs/architecture.md', 'docs/architecture.zh-CN.md'],
   ['docs/DEVELOPMENT.md', 'docs/DEVELOPMENT.zh-CN.md'],
   ['docs/theory.md', 'docs/theory.zh-CN.md'],
+  ['docs/l3-external-loop.md', 'docs/l3-external-loop.zh-CN.md'],
   ['docs/architecture.md', 'docs/architecture.zh-CN.md'],
   ['docs/DEVELOPMENT.md', 'docs/DEVELOPMENT.zh-CN.md']
 ];

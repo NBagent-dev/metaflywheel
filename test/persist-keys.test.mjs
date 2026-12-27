@@ -42,7 +42,16 @@ const EXPECTED_PERSISTED = ['seq', 'problems', 'sediments', 'lastRoot', 'patrol'
   'hits',
   // ★P526：**采用**（动手前检索并真的采用）。看守者：test/adopt.test.mjs（三件必填含反事实 /
   //   ★回环率只数 adopt 不数 links / 同(沉积,决定)只计一次 / 负控 / 归并 / 有界）。
-  'adopts'];
+  'adopts',
+  // ★P608 L3：**试次账本**（选择→外生结果）。看守者：test/trials.test.mjs（外生来源白名单 /
+  //   二元分值 / closed 不可重开 / closed 压过 open / open 不计分 / 有界）。
+  'trials',
+  // ★P608 L3：**策略臂登记**（≤4 臂，第一个是现任）。看守者：test/bandit.test.mjs
+  //   （确定性分臂 / 可复现抽样 / 四道晋升门与负控 / 臂表校验）。
+  'policy',
+  // ★P608：议程权重（P593 的 mpm_weights set 写入）。此前只写 state、不落盘不恢复
+  //   ⇒ 重启即回出厂；这条判据的通用断言会保证它下次不会再默默丢掉。
+  'agendaWeights'];
 /** 对象型父字段：恢复时必须"先继承再覆盖"（源对象名约定为 <x>Src）。 */
 const OBJECT_PARENTS = ['patrol', 'measure', 'constitution', 'valence'];
 /** 明确豁免 + 理由（不许默默放过任何一个）。 */
