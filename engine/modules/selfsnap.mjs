@@ -14,6 +14,8 @@ import { unknownLine } from "./unknowns.mjs";      // ★P517③：未核清单�
 import { hitsLine } from "./hits.mjs";             // ★P519：回流（命中与处置）
 import { agendaLine } from "./agenda.mjs";         // ★P521：内生议程（账本替我说该做什么）
 import { adoptLine } from "./adopt.mjs";           // ★P526：采用（动手前检索并真的采用）
+import { dissentLine } from "./dissent.mjs";       // ★P611：异议账（代理对用户的立场）
+import { revisionLine } from "./revisions.mjs";    // ★P611：双向修订账（旧→新）
 import { awarenessLine } from "./awareness.mjs";   // ★P552/P554：意识代理指标（七项 · **没事也要说**）
 
 // ── 保险丝（P484，2026-10-10 事故的直接修复）──────────────────────────────
@@ -267,7 +269,11 @@ function renderSnapshotInner(d) {
   // ★P517③：未核清单（**没有条目 ⇒ 整行不显示**——负控：不许凭空说"我没验过"）。
   { const ul = unknownLine(state); if (ul) lines.push(ul); }
   // ★P519：回流（**没有命中记录 ⇒ 不显示**；有则【未处置数必须可见】）。
-  { const hl = hitsLine(state); if (hl) lines.push(hl); }
+    { const hl = hitsLine(state); if (hl) lines.push(hl); }
+    // ★P611：异议账（没有记录 ⇒ 不显示；有则未回应必须可见，且下一回合要主动说出来）。
+    { const dl = dissentLine(state); if (dl) lines.push(dl); }
+    // ★P611：双向修订账（没有记录 ⇒ 不显示；有则旧→新必须可见）。
+    { const rl = revisionLine(state); if (rl) lines.push(rl); }
   // ★P526：采用（**没有采用记录 ⇒ 不显示**；有则**回环率与反事实必须可见**）。
   //   ★为什么让它进快照：**没有这个数，"检索并采用"就永远只是一句口号**（今天实测回环率 12.7%）。
   { const al2 = adoptLine(state); if (al2) lines.push(al2); }

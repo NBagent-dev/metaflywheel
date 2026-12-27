@@ -37,7 +37,7 @@ export const name = "mpm-flywheel";
 export const inject = ["systemPrompt", "tools", "fs", "sandboxPolicy", "std:timer"];
 
 export function apply(ctx) {
-  const state = { seq: 0, problems: {}, sediments: [], patrol: { rounds: 0, lastAt: 0, lastReport: '' }, measure: { samples: [], driftSignals: [] }, constitution: { autonomy: true, grantedAt: null, log: [], pending: [], lastFireAt: 0 }, valence: { events: [] }, narrations: [], trials: [], policy: null };
+  const state = { seq: 0, problems: {}, sediments: [], patrol: { rounds: 0, lastAt: 0, lastReport: '' }, measure: { samples: [], driftSignals: [] }, constitution: { autonomy: true, grantedAt: null, log: [], pending: [], lastFireAt: 0 }, valence: { events: [] }, narrations: [], trials: [], policy: null, dissents: [], revisions: [] };
   const fsSvc = ctx.get('fs');
   const policy = ctx.get('sandboxPolicy');
   const diag = { lastSource: 'none', lastEvidence: null, lastRestore: '' };
@@ -234,6 +234,8 @@ export function apply(ctx) {
       '- mpm_evoke：环境漂移/新证据与旧沉积物摩擦时，由沉积物激发新问题（E→新G），螺旋上升。',
       '- mpm_setroot：沉积根自动探测歧义时的显式修正（维护工具）。',
       '- mpm_narrate：回合内显著体验（效价事件/新沉积/用户情绪转折/自主发动）以第一人称记 2-5 行，体感信号自动附加（T0 叙述层+T1 体感层——写给下一个自己读的日记）。',
+      '- mpm_dissent：当用户指令与已确认的立场/证据冲突时，先记录有根据的异议（立场/依据/替代方案/什么能改变我的想法），在回复里把反对说出来，再由用户裁决；不许默默服从（P611）。',
+      '- mpm_revision：双向修订账——旧→新立场与触发它的话/事；用户 principal 被覆盖、策略臂晋升会自动记，其余用本工具显式记（P611）。',
       '',
       '可视化视图（可选）：认知飞轮面板是动态客户端插件（不随进程常驻）。需要时加载 cordis-plugin-development 技能，按 ~/.dsh/mpm/flywheel-view.plugin.js 文件头注释定义并运行动态插件即可挂载「认知飞轮」视图。',
       '',

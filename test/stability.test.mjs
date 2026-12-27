@@ -136,7 +136,11 @@ test('稳定性·非法输入：所有工具在缺参数/错参数下必须返�
     // ★P608：L3 试次账本——空参 = list（只读查询）；close 缺 source/value 由 l3-tools.test.mjs 覆盖
     'mpm_trial',
     // ★P608：L3 策略臂——空参 = show（只读查询）；promote 缺 ctx 由 l3-tools.test.mjs 覆盖
-    'mpm_policy'];   // ★P596⑤：空参 = run（只读查询）；weights 非法时工具自身返回 ok:false
+      'mpm_policy',
+      // ★P611：异议账——空参 = list（只读查询）；open/resolve 的负控由 dissent/coevolution 判据覆盖
+      'mpm_dissent',
+      // ★P611：修订账——空参 = list（只读查询）
+      'mpm_revision'];   // ★P596⑤：空参 = run（只读查询）；weights 非法时工具自身返回 ok:false
   const names = host.registered.map((t) => t.name);
   for (const n of WRITE_TOOLS.concat(QUERY_TOOLS)) assert.ok(names.includes(n), '工具缺失：' + n);
   assert.equal(names.length, WRITE_TOOLS.length + QUERY_TOOLS.length,

@@ -136,8 +136,15 @@ test('④ 晋升硬门槛端到端：小样本全胜挑战者仍拒绝；大样�
   assert.equal(deps.state.policy.history.length, 1);
   assert.equal(deps.state.policy.history[0].from, 'lesson');
   assert.equal(deps.state.policy.history[0].to, 'lesson-short');
-  assert.equal(deps.state.policy.history[0].ctx, 'edit-blocked');
-  assert.equal(deps.state.policy.history[0].stats.promote, true);
+    assert.equal(deps.state.policy.history[0].ctx, 'edit-blocked');
+    assert.equal(deps.state.policy.history[0].stats.promote, true);
+    // ★P611：晋升自动进入代理侧修订账（旧臂→新臂；确认方=agent）
+    assert.equal(deps.state.revisions.length, 1, '晋升未自动记代理侧修订');
+    assert.equal(deps.state.revisions[0].side, 'agent');
+    assert.equal(deps.state.revisions[0].key, 'policy:edit-blocked');
+    assert.equal(deps.state.revisions[0].from, 'lesson');
+    assert.equal(deps.state.revisions[0].to, 'lesson-short');
+    assert.equal(deps.state.revisions[0].confirmedBy, 'agent');
 
   // 晋升后：挑战者成了现任，再 promote 原现任需再过门（不能白回退）
   r = await policy.execute({ action: 'promote', ctx: 'edit-blocked', challenger: 'lesson' }, {});

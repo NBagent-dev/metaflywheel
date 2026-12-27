@@ -113,6 +113,8 @@ import { mergeUnknowns } from "./unknowns.mjs";          // ★P517③：未核�
 import { mergeHits } from "./hits.mjs";                  // ★P519：回流（命中的处置必须留痕）
 import { mergeAdopts } from "./adopt.mjs";               // ★P526：采用（动手前检索并真的采用）
 import { mergeTrials } from "./trials.mjs";             // ★P608 L3：试次账本（选择→外生结果）
+import { mergeDissents } from "./dissent.mjs";           // ★P611：异议账（代理对用户的立场）
+import { mergeRevisions } from "./revisions.mjs";       // ★P611：双向修订账（旧→新）
 import { formatEventLine, trimEventLines } from "./events-log.mjs";   // ★P594③：增量日志（**旁路**：失败不影响落盘）
 
 export function mergePresenceInto(perception, lastActive, pres) {
@@ -225,7 +227,10 @@ async function restoreImpl(e) {
   //   此前 mpm_weights set 写的 d.state.agendaWeights 既不落盘也不恢复 ⇒ 重启即回出厂。
   e.state.agendaWeights = (best.data && best.data.agendaWeights) || undefined;
   // ★P608 L3：策略臂登记（预注册）。null = 未登记；有值就必须跨重启存活，否则"预注册"是谎言。
-  e.state.policy = (best.data && best.data.policy) || null;
+      e.state.policy = (best.data && best.data.policy) || null;
+      // ★P611：异议账与双向修订账——归并而非覆盖（P514 纪律）。异议的 closed 压过 open。
+      e.state.dissents = mergeDissents(e.state.dissents, (best.data && best.data.dissents) || []);
+      e.state.revisions = mergeRevisions(e.state.revisions, (best.data && best.data.revisions) || []);
     // Schema migration on restore: backfill fields introduced after a
     // problem was first persisted. Never assume new fields exist on old state.
     for (const bk in e.state.problems) {
@@ -346,7 +351,10 @@ async function persistImpl(e) {
   // ★P608 L3：策略臂登记（预注册）。null = 未登记（不启用任何实验）。
   policy: (e.state.policy && typeof e.state.policy === 'object') ? e.state.policy : null,
   // ★P608：议程权重（P593 的 set 写入）—— 此前没进 plain ⇒ 重启即失。
-  agendaWeights: e.state.agendaWeights === undefined ? undefined : (e.state.agendaWeights || null),
+    agendaWeights: e.state.agendaWeights === undefined ? undefined : (e.state.agendaWeights || null),
+    // ★P611：异议账（我提给用户的立场）与双向修订账。空数组也落盘（schema 口径同前）。
+    dissents: Array.isArray(e.state.dissents) ? e.state.dissents.slice(-200) : [],
+    revisions: Array.isArray(e.state.revisions) ? e.state.revisions.slice(-300) : [],
     // ★P511：用户在场证据——**没观测到就省略（undefined），不写 0/null**：
     //   写 0 会伪造"用户从未说过话"，写 null 会擦掉磁盘上已有的值（rhythm 那次就是这么丢的）。
     presence: (function () {

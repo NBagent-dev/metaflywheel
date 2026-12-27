@@ -293,7 +293,16 @@ const TABLES = {
     'patrol.agenda': '议程推进 {id}（{stage} 阶段，{age}min 未推进）——在轮题即常设意图，直接推进该题并 mpm_solve 登记',
     'patrol.inner': '内生议程(出处 {ref})：{text}——{because}（**级别：L2 内生议程——规则触发，触发源是我自己的账本状态；不是"我想要"（L3）**）——认为值得就立题或推进，并 mpm_solve 登记',
     'patrol.quiet': '静默时段(自我设定 {a}-{b} 时)：本轮不发动，信号留到静默结束后',
-    'patrol.valence': '效价门禁(自我设定·门槛 {f})：R(t)={r} 低于门槛 ⇒ 本轮不自主发动（心情差时不自己找事；你说话不受此约束）'
+      'patrol.valence': '效价门禁(自我设定·门槛 {f})：R(t)={r} 低于门槛 ⇒ 本轮不自主发动（心情差时不自己找事；你说话不受此约束）',
+      // ★P611：异议账与双向修订账（快照行）
+      'ds.head': '- 异议账(P611·**我提给用户的立场，不是欠账**)：未回应 {open} · 已关闭 {closed}（接受 {accepted} · 被否决 {overridden} · 妥协 {compromised} · 撤回 {withdrawn}）',
+      'ds.open': '——未回应的（下一回合要主动说出来）：{items}',
+      'ds.item': '「{stance}」（题：{topic}）',
+      'rv.head': '- 修订账(P611·**双向变化留痕**)：共 {total} 条（用户 {user} · 代理 {agent}）',
+      'rv.tail': '——最近：{items}',
+      'rv.item': '{side}: {key}「{from}」→「{to}」',
+      'rv.side.user': '用户',
+      'rv.side.agent': '代理'
   },
   en: {
     'hits.head': '- Hit feedback loop (P519·**source→behaviour→record→source**): {total} hits · **{open} undisposed**',
@@ -572,7 +581,15 @@ const TABLES = {
     'patrol.agenda': 'Agenda advance {id} ({stage} stage, {age}min without progress) - an open problem is a standing intention; advance it and register with mpm_solve',
     'patrol.inner': 'Endogenous agenda (source {ref}): {text} - {because} (**level: L2 endogenous agenda - rule-triggered from my own ledger state; not "I want" (L3)**) - open a problem or advance it if it is worth it, and register with mpm_solve',
     'patrol.quiet': 'Quiet hours (self-set {a}-{b}h): no fire this round; the signals are kept until quiet hours end',
-    'patrol.valence': 'Valence gate (self-set, floor {f}): R(t)={r} is below the floor ⇒ no self-initiated fire this round (I do not go looking for work when low; your messages are not restricted by this)'
+      'patrol.valence': 'Valence gate (self-set, floor {f}): R(t)={r} is below the floor ⇒ no self-initiated fire this round (I do not go looking for work when low; your messages are not restricted by this)',
+      'ds.head': '- Dissent ledger (P611·**my stances toward the user, not debts**): {open} unanswered · {closed} settled (accepted {accepted} · overridden {overridden} · compromised {compromised} · withdrawn {withdrawn})',
+      'ds.open': ' - unanswered (must be voiced next turn): {items}',
+      'ds.item': '"{stance}" (topic: {topic})',
+      'rv.head': '- Revision ledger (P611·**both sides, old → new**): {total} total (user {user} · agent {agent})',
+      'rv.tail': ' - recent: {items}',
+      'rv.item': '{side}: {key} "{from}" → "{to}"',
+      'rv.side.user': 'user',
+      'rv.side.agent': 'agent'
   }
 };
 
@@ -679,6 +696,8 @@ export const TOOL_EN = {
   'mpm_narrate': 'Narrate 2-5 first-person lines about a salient in-turn experience. Signals are attached automatically.',
   'mpm_trial': 'MPM L3 trial ledger (P608): record one choice paired with an exogenous outcome - the credit-assignment unit of the outer RL loop. action=open registers a trial (kind/ctx/arm required; episode/claim/metric optional) and returns its id; action=close accepts only an exogenous source (user|verifier|tool|recurrence) and a binary value (0|1) - self-report is not a reward; a closed trial cannot be reopened or re-scored; action=list shows trials and counts by ctx+arm (open trials never count as wins or losses).',
   'mpm_policy': 'MPM L3 policy arms (P608): each arm is a candidate practice that changes one knob; the first arm is the incumbent (champion), the rest are challengers. action=set registers 1-4 arms (JSON array, first = incumbent); action=show prints Beta-Bernoulli posteriors, wins/losses by ctx, and the four promotion gates (n>=15 per arm, higher mean, z>=1.2816, P(better)>=0.9); action=promote moves a challenger to incumbent only when every gate passes (history kept, reversible), otherwise it refuses and names the failed gate; action=reset clears the arm list. Registration and promotion are persisted; v0 does not yet change a live behavior hook.',
+  'mpm_dissent': 'MPM dissent ledger (P611): a reasoned stance of the individual toward the user - not a hit reminder. action=open records a dissent and requires topic, stance, grounds, alternative and falsifier (what would change its mind); action=resolve requires outcome (accepted|overridden|compromised|withdrawn) and resolution (the user response or new evidence); a closed dissent is immutable; action=list shows unanswered and settled dissents. It does not create wanting; it gives a "no" a source, lets the user override it, and keeps it visible. When a user instruction conflicts with a confirmed stance or evidence, record the dissent and voice it before complying - do not silently obey.',
+  'mpm_revision': 'MPM revision ledger (P611): old-to-new positions on both sides, with trigger and who confirmed. action=add needs side (user|agent), key, from, to and trigger (from must differ from to); action=list (default) shows counts and recent revisions. Overwriting a principal entry automatically records a user-side revision; a policy-arm promotion automatically records an agent-side revision. Other changes must be added explicitly. This is not a persuasion score: the trigger is self-reported by the side that changed.',
   'mpm_setroot': 'Maintenance: set the sediment root explicitly when auto-detection is ambiguous. Migrates the index and files; old files are kept.'
 };
 
@@ -811,7 +830,25 @@ export const TOOL_PARAM_EN = {
   'mpm_policy.arms': 'set: JSON array of 1-4 arm ids; the first is the incumbent.',
   'mpm_policy.ctx': 'promote: the context in which the comparison is made (required); show: optional filter.',
   'mpm_policy.challenger': 'promote: id of the challenger arm to test against the incumbent.',
-  'mpm_policy.note': 'promote optional: why promotion is requested (kept in history).'
+  'mpm_policy.note': 'promote optional: why promotion is requested (kept in history).',
+  // mpm_dissent
+  'mpm_dissent.action': 'open (raise a dissent) | resolve (settle it) | list (default)',
+  'mpm_dissent.id': 'resolve: id returned by open.',
+  'mpm_dissent.topic': 'open: the point in dispute, one sentence.',
+  'mpm_dissent.stance': 'open: the position the individual takes.',
+  'mpm_dissent.grounds': 'open: the basis: sediment ids, principal entries, evidence.',
+  'mpm_dissent.alternative': 'open: the alternative course; not just "no".',
+  'mpm_dissent.falsifier': 'open: what would change this position (keeps it corrigible).',
+  'mpm_dissent.outcome': 'resolve: accepted | overridden | compromised | withdrawn.',
+  'mpm_dissent.resolution': 'resolve: the user response or the new evidence; required.',
+  // mpm_revision
+  'mpm_revision.action': 'add (record a revision) | list (default)',
+  'mpm_revision.side': 'add: whose position changed: user | agent.',
+  'mpm_revision.key': 'add: the object whose position changed.',
+  'mpm_revision.from': 'add: the old position; must differ from to.',
+  'mpm_revision.to': 'add: the new position.',
+  'mpm_revision.trigger': 'add: what triggered the change (self-reported by the side that changed).',
+  'mpm_revision.confirmedBy': 'add optional: who confirmed it: user | agent (defaults to side).'
 };
 
 /**

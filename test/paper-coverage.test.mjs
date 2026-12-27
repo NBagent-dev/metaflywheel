@@ -52,6 +52,15 @@ const ENTRIES = [
       zh: ['外循环', '试次账本'],
       en: ['outer loop', 'trial ledger']
     }
+  },
+  {
+    id: 'coevolution-dissent-revision-ledgers',
+    status: 'pending-author',
+    because: 'P611：共同演化第一片——异议账（代理对用户的立场）与双向修订账（旧→新、触发、确认）；论文 §7/§9 尚未记录双边立场与反作用层。',
+    terms: {
+      zh: ['异议账', '修订账'],
+      en: ['dissent ledger', 'revision ledger']
+    }
   }
 ];
 

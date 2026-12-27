@@ -20,6 +20,8 @@ import { localizeTools } from "./i18n.mjs";   // ★P603②：工具描述走 lo
 import { rhythmOf, normalizeRhythm, rhythmLine } from "./rhythm.mjs";
 import { openTrial, closeTrial, tallyTrials, countsByArm } from "./trials.mjs";   // ★P608 L3：试次账本（选择→外生结果）
 import { validateArms, shouldPromote, posterior } from "./bandit.mjs";   // ★P608 L3：策略臂（晋升硬门槛）
+import { openDissent, closeDissent, tallyDissents } from "./dissent.mjs";   // ★P611：异议账（代理对用户的立场）
+import { recordRevision, tallyRevisions } from "./revisions.mjs";   // ★P611：双向修订账
 
 // ══ P482 账本可达性三件套（A 强制 / B 便宜 / C 可见）══════════════════════
 // 起因（2026-10-10 实测）：401 条沉积里只有 13 条参与过任何关联、引用边仅 10 条，
@@ -806,14 +808,31 @@ export function makeTools(deps) {
         const r = recordPrincipal(d.state.principal, {
           text: args.text, key: args.key, mode: args.mode, note: args.note, at: Date.now()
         });
-        if (!r.entry) return { ok: false, report: '未录入：text / key 不能为空（空话与无对象的表态不进账）。' };
-        d.state.principal = r.list;
-        const pr = await d.persist();
+          if (!r.entry) return { ok: false, report: '未录入：text / key 不能为空（空话与无对象的表态不进账）。' };
+          d.state.principal = r.list;
+          // ★P611：用户改主意自动进入双向修订账（旧→新；trigger = 本次录入的场合说明）
+          let autoRev = 0;
+          if (Array.isArray(r.superseded) && r.superseded.length) {
+            let revs = Array.isArray(d.state.revisions) ? d.state.revisions : [];
+            for (let i = 0; i < r.superseded.length; i++) {
+              const oldE = r.superseded[i];
+              if (!oldE || String(oldE.text) === String(r.entry.text)) continue;
+              const rr = recordRevision(revs, {
+                side: 'user', key: r.entry.key, from: oldE.text, to: r.entry.text,
+                trigger: String(args.note || '').trim() || '（未记录原因）',
+                confirmedBy: 'user', at: r.entry.at
+              });
+              if (rr.entry) { revs = rr.list; autoRev += 1; }
+            }
+            if (autoRev) d.state.revisions = revs;
+          }
+          const pr = await d.persist();
         return {
           ok: true,
           report: '已录入（**由他写入，装置只承载形式与方向**）：\n' + principalLine(d.state)
             + (r.entry.mode ? '' : '\n⚠ 模式**认不出**（未分类）——不硬塞：要么补充说明，要么承认它不属于"思考方式"（作业规则应走别处，如提交门禁）。')
             + (r.superseded.length ? '\n覆盖了 ' + r.superseded.length + ' 条旧条目（留痕，可回溯他改过主意）：' + r.superseded.map(function (e) { return String(e.text).slice(0, 30); }).join(' / ') : '')
+            + (autoRev ? '\n已自动记入修订账（用户侧）：' + autoRev + ' 条（旧→新，触发=本次场合说明）' : '')
             + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
         };
       }
@@ -1409,10 +1428,18 @@ export function makeTools(deps) {
           }
           const old = arms[0];
           const next = [challenger].concat(arms.filter(function (x) { return x !== challenger; }));
-          const history = (Array.isArray(pol.history) ? pol.history : []).slice(-20);
-          history.push({ at: Date.now(), ctx: ctx, from: old, to: challenger, note: String(args.note || '').slice(0, 200), stats: v });
-          d.state.policy = Object.assign({}, pol, { arms: next, history: history, updatedAt: Date.now() });
-          const pr = await d.persist();
+            const history = (Array.isArray(pol.history) ? pol.history : []).slice(-20);
+            history.push({ at: Date.now(), ctx: ctx, from: old, to: challenger, note: String(args.note || '').slice(0, 200), stats: v });
+            d.state.policy = Object.assign({}, pol, { arms: next, history: history, updatedAt: Date.now() });
+            // ★P611：策略臂晋升自动进入代理侧修订账
+            let revs = Array.isArray(d.state.revisions) ? d.state.revisions : [];
+            const rr = recordRevision(revs, {
+              side: 'agent', key: 'policy:' + ctx, from: old, to: challenger,
+              trigger: String(args.note || '').trim() || ('四道门全过（z=' + v.z + ' · P(优)=' + v.prob + '）'),
+              confirmedBy: 'agent', at: Date.now()
+            });
+            if (rr.entry) d.state.revisions = rr.list;
+            const pr = await d.persist();
           return {
             ok: true,
             report: '已晋升：' + challenger + ' 取代 ' + old + ' 成为现任（ctx=' + ctx + '，四道门全过：z=' + v.z
@@ -1430,10 +1457,140 @@ export function makeTools(deps) {
               + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
           };
         }
-        return { ok: false, report: 'action 只认 show / set / promote / reset，收到「' + act + '」' };
-      }
-    ),
-  ];
+          return { ok: false, report: 'action 只认 show / set / promote / reset，收到「' + act + '」' };
+        }
+      ),
+      // ★P611：异议账——代理对用户的有根据的反对（反作用的最小可审结构）。
+      mkTool(
+        'mpm_dissent',
+        'MPM 异议账(P611)：我（个体）对用户的立场——不是命中提醒，而是有根据的反对。open 必须有 topic（争点）/stance（我的立场）/grounds（依据：沉积 ID、principal、证据）/alternative（替代方案）/falsifier（什么能改变我的想法）；resolve 必须给 outcome（accepted|overridden|compromised|withdrawn）与 resolution（用户回应或新证据）；已关闭不可改；list 可见未回应与已关闭。**它不制造“想要”，只让“不”有出处、可被你否决、可被清账。遇到与已确认立场/证据冲突的用户指令，先 open 并把反对说出来，再执行或等回应；不许默默服从。**',
+        {
+          properties: {
+            action: { type: 'string', description: 'open（提出异议）| resolve（结算）| list（默认）' },
+            id: { type: 'string', description: 'resolve：open 返回的异议 id' },
+            topic: { type: 'string', description: 'open 必填：争点，一句话' },
+            stance: { type: 'string', description: 'open 必填：我的立场' },
+            grounds: { type: 'string', description: 'open 必填：依据（沉积 ID / principal / 证据）' },
+            alternative: { type: 'string', description: 'open 必填：替代方案（不是只说“不”）' },
+            falsifier: { type: 'string', description: 'open 必填：什么能改变我的想法（可修正性）' },
+            outcome: { type: 'string', description: 'resolve 必填：accepted | overridden | compromised | withdrawn' },
+            resolution: { type: 'string', description: 'resolve 必填：用户回应或新证据' }
+          }
+        },
+        [],
+        async function (args) {
+          const d = CURRENT_DEPS;
+          const act = String(args.action || 'list').toLowerCase();
+          if (act === 'open') {
+            const r = openDissent(d.state.dissents, {
+              topic: args.topic, stance: args.stance, grounds: args.grounds,
+              alternative: args.alternative, falsifier: args.falsifier, at: Date.now()
+            });
+            if (!r.entry) return { ok: false, report: '未记录异议：' + r.reason };
+            d.state.dissents = r.list;
+            const pr = await d.persist();
+            return {
+              ok: true,
+              report: '已记异议 ' + r.entry.id + '（**不是欠账，是立场**）：\n  争点：' + r.entry.topic
+                + '\n  立场：' + r.entry.stance + '\n  依据：' + r.entry.grounds
+                + '\n  替代：' + r.entry.alternative + '\n  什么能改变我：' + r.entry.falsifier
+                + '\n请在你的下一次回复里把它明确说出来；用户回应后用 action=resolve 结算（accepted/overridden/compromised/withdrawn）。'
+                + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+            };
+          }
+          if (act === 'resolve') {
+            const r = closeDissent(d.state.dissents, String(args.id || ''), {
+              outcome: args.outcome, resolution: args.resolution, at: Date.now()
+            });
+            if (!r.entry) return { ok: false, report: '未结算：' + r.reason };
+            d.state.dissents = r.list;
+            const pr = await d.persist();
+            return {
+              ok: true,
+              report: '已结算异议 ' + r.entry.id + '：outcome=' + r.entry.outcome + ' · ' + r.entry.resolution
+                + (r.entry.outcome === 'overridden' ? '（用户否决了这条异议——记录保留，不隐藏）' : '')
+                + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+            };
+          }
+          if (act === 'list') {
+            const list = Array.isArray(d.state.dissents) ? d.state.dissents : [];
+            if (!list.length) return { ok: true, report: '（还没有异议记录——没有就显示空，不编造）' };
+            const tl = tallyDissents(list);
+            const open = list.filter(function (e) { return e.status === 'open'; });
+            const closed = list.filter(function (e) { return e.status === 'closed'; });
+            let out = '异议账：未回应 ' + tl.open + ' · 已关闭 ' + tl.closed
+              + '（接受 ' + tl.outcomes.accepted + ' · 被否决 ' + tl.outcomes.overridden
+              + ' · 妥协 ' + tl.outcomes.compromised + ' · 撤回 ' + tl.outcomes.withdrawn + '）';
+            if (open.length) {
+              out += '\n未回应（下一回合要主动说出来）：\n' + open.slice(-8).map(function (e) {
+                return '  ' + e.id + ' [' + e.topic + '] 立场：' + String(e.stance).slice(0, 80)
+                  + ' · 依据：' + String(e.grounds).slice(0, 100)
+                  + ' · 替代：' + String(e.alternative).slice(0, 70)
+                  + ' · 什么能改变我：' + String(e.falsifier).slice(0, 70);
+              }).join('\n');
+            }
+            if (closed.length) {
+              out += '\n最近已关闭：\n' + closed.slice(-3).map(function (e) {
+                return '  ' + e.id + ' [' + e.topic + '] ' + e.outcome + '：' + String(e.resolution).slice(0, 100);
+              }).join('\n');
+            }
+            return { ok: true, report: out };
+          }
+          return { ok: false, report: 'action 只认 open / resolve / list，收到「' + act + '」' };
+        }
+      ),
+      // ★P611：双向修订账——旧→新，谁改的，被什么触发。
+      mkTool(
+        'mpm_revision',
+        'MPM 修订账(P611)：双方立场变化的旧→新留痕。add 需要 side（user|agent）、key（对象）、from（旧）、to（新）、trigger（触发它的那句话/那件事）；from 与 to 相同不算修订；confirmedBy 可选（默认=side）。list（默认）看计数与最近修订。用户 principal 被覆盖时自动记入用户侧；策略臂晋升自动记入代理侧；其余变化用本工具显式记。**修订≠说服记分牌**：trigger 由改主意的一方自报；本账不推断因果、不排榜、不证明意识。',
+        {
+          properties: {
+            action: { type: 'string', description: 'add（记一条修订）| list（默认，查看）' },
+            side: { type: 'string', description: 'add 必填：谁改了立场——user | agent' },
+            key: { type: 'string', description: 'add 必填：变化的对象（如 愿景 / policy:edit-blocked）' },
+            from: { type: 'string', description: 'add 必填：旧立场（必须与 to 不同）' },
+            to: { type: 'string', description: 'add 必填：新立场' },
+            trigger: { type: 'string', description: 'add 必填：触发它的话/事（由改主意的一方自报）' },
+            confirmedBy: { type: 'string', description: 'add 可选：由谁确认——user | agent（默认=side）' }
+          }
+        },
+        [],
+        async function (args) {
+          const d = CURRENT_DEPS;
+          const act = String(args.action || 'list').toLowerCase();
+          if (act === 'add') {
+            const r = recordRevision(d.state.revisions, {
+              side: args.side, key: args.key, from: args.from, to: args.to,
+              trigger: args.trigger, confirmedBy: args.confirmedBy, at: Date.now()
+            });
+            if (!r.entry) return { ok: false, report: '未记修订：' + r.reason };
+            d.state.revisions = r.list;
+            const pr = await d.persist();
+            return {
+              ok: true,
+              report: '已记修订 ' + r.entry.id + '：' + (r.entry.side === 'user' ? '用户' : '代理')
+                + ' · ' + r.entry.key + '「' + r.entry.from + '」→「' + r.entry.to + '」· 触发：' + r.entry.trigger
+                + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+            };
+          }
+          if (act === 'list') {
+            const list = Array.isArray(d.state.revisions) ? d.state.revisions : [];
+            if (!list.length) return { ok: true, report: '（还没有修订记录——没有就显示空，不编造）' };
+            const tl = tallyRevisions(list);
+            return {
+              ok: true,
+              report: '修订账：共 ' + tl.total + ' 条（用户 ' + tl.user + ' · 代理 ' + tl.agent + '）\n最近：\n'
+                + list.slice(-8).map(function (e) {
+                  return '  ' + e.id + ' · ' + (e.side === 'user' ? '用户' : '代理') + ' · ' + e.key
+                    + '：「' + String(e.from).slice(0, 30) + '」→「' + String(e.to).slice(0, 30)
+                    + '」· 触发：' + String(e.trigger).slice(0, 40) + ' · 确认：' + e.confirmedBy;
+                }).join('\n')
+            };
+          }
+          return { ok: false, report: 'action 只认 add / list，收到「' + act + '」' };
+        }
+      ),
+    ];
   // ★P603②：**一处包装**而不是改 21 处 —— 描述是数据，不该在 21 个调用点上各写一遍语言分支。
   //   zh（默认）⇒ 原样返回，一个字节都不动；en ⇒ description 换成 TOOL_EN（缺条目回退中文，判据会红）。
   return localizeTools(all, d && d.locale);
