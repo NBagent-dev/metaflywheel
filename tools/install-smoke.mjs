@@ -15,6 +15,9 @@
 //
 // The plugin injects std:timer (DSH >= 0.4.0-alpha.2). An older CLI installs the
 // bundle but leaves the plugin pending; this gate fails in that case by design.
+// package.json declares the supported host range in engines.dsh (^0.4.0-rc.2):
+// a CLI that enforces it rejects an out-of-range install, while the old CLI
+// predates the check and ignores engines.dsh.
 //
 // Usage:
 //   node tools/install-smoke.mjs
@@ -46,7 +49,7 @@ function usage() {
   console.log('  --spec    : install a published source instead of packing (e.g. github:NBagent-dev/metaflywheel#v0.5.0)');
   console.log('  --keep    : keep the temporary DSH_HOME and packed tarball for inspection');
   console.log('  Env: DSH_BIN (executable or .js entry), NPM_BIN override the dsh / npm executables.');
-  console.log('  Requires a DSH that provides std:timer (0.4.0-alpha.2 or later); an older CLI fails the activation check.');
+  console.log('  Requires a DSH that provides std:timer (0.4.0-alpha.2 or later) and satisfies engines.dsh; the old 0.2.0-rc.2 CLI ignores engines.dsh and fails the activation check.');
 }
 
 function quote(arg) {

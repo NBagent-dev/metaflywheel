@@ -62,3 +62,34 @@ test('④ the install docs and READMEs state the host requirement: std:timer sin
     assert.ok(text.includes('headless'), name + ' must state how activation was measured');
   }
 });
+
+test('⑤ package.json declares engines.dsh and every install surface pins a resolvable npx version', () => {
+  const PKG_SRC = read('package.json');
+  assert.equal(PKG_SRC.charCodeAt(0), 0x7b, 'package.json must start with { — a UTF-8 BOM makes the manifest unreadable to DSH');
+  const PKG = JSON.parse(PKG_SRC);
+  assert.equal(PKG.engines && PKG.engines.dsh, '^0.4.0-rc.2', 'engines.dsh must declare the verified range');
+  const surfaces = [
+    ['README.md', EN_README],
+    ['README.zh-CN.md', ZH_README],
+    ['docs/install.md', EN_INSTALL],
+    ['docs/install.zh-CN.md', ZH_INSTALL]
+  ];
+  for (const [name, text] of surfaces) {
+    assert.ok(text.includes('engines.dsh'), name + ' must name the engines.dsh declaration');
+    assert.ok(text.includes('^0.4.0-rc.2'), name + ' must state the declared range');
+    assert.ok(text.includes('@deepseek-ai/dsh@0.4.0-rc.2'), name + ' must pin the npx CLI version');
+  }
+  for (const [name, text] of [['docs/install.md', EN_INSTALL], ['docs/install.zh-CN.md', ZH_INSTALL]]) {
+    assert.ok(text.includes('ETARGET'), name + ' must record why the bare npx spec fails');
+  }
+  assert.match(EN_INSTALL, /`v0\.5\.0` tag predates the declaration/, 'EN install page must state that the v0.5.0 tag predates the declaration');
+  assert.ok(ZH_INSTALL.includes('现有的 `v0.5.0` tag 早于这项声明'), 'ZH install page must state that the v0.5.0 tag predates the declaration');
+  const COLLECTION = read('install/dsh-plugin-collection.pr.md');
+  assert.ok(COLLECTION.includes('engines.dsh') && COLLECTION.includes('^0.4.0-rc.2'), 'collection material must state the declared range');
+  assert.ok(COLLECTION.includes('@deepseek-ai/dsh@0.4.0-rc.2'), 'collection material must pin the npx CLI version');
+  for (const script of ['install/install.sh', 'install/install.ps1']) {
+    const text = read(script);
+    assert.equal(text.split('@deepseek-ai/dsh@0.4.0-rc.2').length - 1, 2, script + ' must pin the CLI in both npx calls');
+    assert.ok(!text.includes('-p @deepseek-ai/dsh dsh'), script + ' must not keep the bare npx spec that fails with ETARGET');
+  }
+});

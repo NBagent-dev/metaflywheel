@@ -43,7 +43,7 @@ npm run demo       # 三分钟的内存演示（不需要 DSH、不需要网络�
 
 演示只需要 Node：它先在一个「会话」里记下用户的纠正，再让后一个「会话」的修改动作被拦下并把原话引回来，同时把这件事写成一条一级回流事件（`t/m/a/c/o`）。真实账本不会被读写。
 
-这是一个插件，不是独立应用：需要一个宿主才能运行。挂载与部署见 [docs/install.zh-CN.md](docs/install.zh-CN.md)。要把已发布的版本安装进 DSH profile：`dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0`——首次使用会自动初始化新的 profile，并把 `metaflywheel` 加进它的 `dsh.profile.bundles` 列表；`dsh --profile <name> --dump-config` 会显示 `mpm-flywheel` 行。插件需要 `std:timer` 服务（DSH 0.4.0-alpha.2 起提供）：`dsh` CLI 0.2.0-rc.2 可以安装并组合 bundle，但插件会停在 pending。安装与配置组合于 2027-01-01 在隔离的 `DSH_HOME` 中用 `dsh` CLI 0.2.0-rc.2 与 pnpm 11.5.0 实测；激活在 `@deepseek-ai/dsh@0.4.0-rc.2`（npm 最新）的 headless 宿主运行中实测：引擎打印 `[mpm][engine]`，随后因缺少模型凭据而停止。
+这是一个插件，不是独立应用：需要一个宿主才能运行。挂载与部署见 [docs/install.zh-CN.md](docs/install.zh-CN.md)。要把已发布的版本安装进 DSH profile：`dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0`——首次使用会自动初始化新的 profile，并把 `metaflywheel` 加进它的 `dsh.profile.bundles` 列表；`dsh --profile <name> --dump-config` 会显示 `mpm-flywheel` 行。插件需要 `std:timer` 服务（DSH 0.4.0-alpha.2 起提供）：`dsh` CLI 0.2.0-rc.2 可以安装并组合 bundle，但插件会停在 pending。包在 `engines.dsh` 声明支持的宿主范围 `^0.4.0-rc.2`：检查该声明的宿主（实测 0.4.0-rc.2 CLI）会用 `incompatible-version` 拒绝范围外的包，而旧的 0.2.0-rc.2 CLI 早于这项检查，会忽略它。`v0.5.0` tag 早于这项声明；该声明对默认分支以及之后的 tag 生效。不想替换旧全局安装时，可显式带版本运行新版 CLI：`npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0`（版本必须写明：当前发布均为预发布版，npm 隐式的 `@*` 不匹配预发布版）。安装与配置组合于 2027-01-01 在隔离的 `DSH_HOME` 中用 `dsh` CLI 0.2.0-rc.2 与 pnpm 11.5.0 实测；激活在 `@deepseek-ai/dsh@0.4.0-rc.2`（npm 最新）的 headless 宿主运行中实测：引擎打印 `[mpm][engine]`，随后因缺少模型凭据而停止。
 
 ## 工作原理
 

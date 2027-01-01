@@ -13,11 +13,11 @@ command -v npx >/dev/null 2>&1 || {
 
 echo "==> Installing MetaFlywheel (MPM cognitive flywheel) -> profile '$PROFILE'"
 echo "==> Source: $REPO (official bundle contract, zero core changes)"
-npx --yes -p @deepseek-ai/dsh dsh plugin --profile "$PROFILE" add "$REPO"
+npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile "$PROFILE" add "$REPO"
 
 echo ""
 echo "==> Verifying registration (expect an 'mpm-flywheel' line):"
-npx --yes -p @deepseek-ai/dsh dsh --profile "$PROFILE" --dump-config 2>&1 |
+npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh --profile "$PROFILE" --dump-config 2>&1 |
     grep -E 'mpm-flywheel|metaflywheel' || true
 
 echo ""

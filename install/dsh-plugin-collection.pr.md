@@ -81,9 +81,10 @@
 > L3 外生试次与策略臂（自报不算奖励）；证据门禁与 δ 失真守卫。
 >
 > **安装与更新（按本目录约定）**：
-> - 安装：`npx --yes -p @deepseek-ai/dsh dsh plugin --profile web add github:NBagent-dev/metaflywheel`
+> - 安装：`npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile web add github:NBagent-dev/metaflywheel`
 > - 更新：重跑同一条 `add`（GitHub 源；本插件未发布到 npm，registry 为 404；不写不带 spec 的 add/update）
-> - 锁版本：`github:NBagent-dev/metaflywheel#v0.5.0`
+> - 锁版本：`github:NBagent-dev/metaflywheel#v0.5.0`（v0.5.0 的清单尚无 `engines.dsh`；该声明在默认分支，下一个 tag 会带上）
+> - 兼容声明：`package.json` 的 `engines.dsh` 为 `^0.4.0-rc.2`。会检查该声明的宿主（实测 0.4.0-rc.2 CLI）在 `plugin add` 时拒绝范围外版本并列出未满足的 `requirements`（正控：临时包声明 `^0.5.0` 时退出 1，声明 `^0.4.0-rc.2` 时安装并激活成功）；旧 CLI `0.2.0-rc.2` 早于这项检查，会忽略 `engines.dsh`。npx 必须写明版本：当前发布均为预发布版，不带版本的 `-p @deepseek-ai/dsh` 实测报 `ETARGET`（npm 隐式的 `@*` 不匹配预发布版）。
 > - 宿主版本要求：DSH ≥ `0.4.0-alpha.2`（提供 `std:timer`）。旧 CLI `0.2.0-rc.2` 能安装并组合 bundle，但插件停在 `pending (waiting for service: std:timer)`。
 > - 安装实测（2027-01-01；隔离 DSH_HOME；`dsh` CLI 0.2.0-rc.2；pnpm 11.5.0）：装进全新 profile 退出 0，
 >   `dsh.profile.bundles` 为 `@deepseek-ai/dsh-base`、`metaflywheel`，`dsh --profile <name> --dump-config`

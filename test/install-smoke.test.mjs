@@ -32,6 +32,7 @@ test('② the tool uses a throwaway DSH_HOME and covers add / dump-config / remo
   assert.ok(SRC.includes('did not activate') && SRC.includes('pending \\(waiting for service'), 'must fail on a pending entry');
   assert.ok(SRC.includes('DEEPSEEK_API_KEY'), 'must run the probe without a model credential');
   assert.ok(SRC.includes('runDsh'), 'dsh calls must support a .js entry point');
+  assert.ok(SRC.includes('engines.dsh') && SRC.includes('^0.4.0-rc.2'), 'must state the declared host range and the old-CLI exception');
 });
 
 test('③ a missing dsh is an explicit skip (exit 0, no PASS line)', () => {

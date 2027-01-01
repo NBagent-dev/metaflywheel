@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$Profile = 'web'
 )
@@ -13,14 +13,14 @@ if (-not $npx) {
 
 Write-Host "==> Installing MetaFlywheel (MPM cognitive flywheel) -> profile '$Profile'"
 Write-Host "==> Source: $repo (official bundle contract, zero core changes)"
-& npx --yes -p @deepseek-ai/dsh dsh plugin --profile $Profile add $repo
+& npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh plugin --profile $Profile add $repo
 if ($LASTEXITCODE -ne 0) {
     throw "Install failed (exit $LASTEXITCODE). Fallback: manual mount, see README 'Install' section A."
 }
 
 Write-Host ""
 Write-Host "==> Verifying registration (expect an 'mpm-flywheel' line):"
-& npx --yes -p @deepseek-ai/dsh dsh --profile $Profile --dump-config 2>&1 |
+& npx --yes -p @deepseek-ai/dsh@0.4.0-rc.2 dsh --profile $Profile --dump-config 2>&1 |
     Select-String -Pattern 'mpm-flywheel|metaflywheel'
 
 Write-Host ""
