@@ -14,6 +14,7 @@
     "engine/",
     "cordis.patch.yml",
     "docs/",
+    "examples/",
     "tools/",
     "test/",
     "install/",
@@ -31,7 +32,8 @@
     "@deepseek-ai/dsh-tools": "*"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "demo": "node examples/quickstart.mjs"
   },
   "repository": {
     "type": "git",

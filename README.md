@@ -35,9 +35,12 @@ The engine includes a self-assessment panel for a set of measurable indicators; 
 ```bash
 git clone <this-repo> && cd metaflywheel
 node --test        # or: npm test
+npm run demo       # three-minute, in-memory walkthrough (no DSH, no network, no files written)
 ```
 
 The test suite has no network, database or service dependency and runs on a clean clone.
+
+The demo needs nothing but Node: it records a user correction in one "session", then blocks a later edit with that correction quoted back, and writes the event as a first-class re-entry record (`t/m/a/c/o`). The real ledger is not touched.
 
 This is a plugin, not a standalone application: it requires a host to run in. Mounting and deployment are described in [docs/install.md](docs/install.md).
 

@@ -35,9 +35,12 @@
 ```bash
 git clone <this-repo> && cd metaflywheel
 node --test        # 或：npm test
+npm run demo       # 三分钟的内存演示（不需要 DSH、不需要网络、不写任何文件）
 ```
 
 测试不依赖网络、数据库或服务，在干净克隆上即可运行。
+
+演示只需要 Node：它先在一个「会话」里记下用户的纠正，再让后一个「会话」的修改动作被拦下并把原话引回来，同时把这件事写成一条一级回流事件（`t/m/a/c/o`）。真实账本不会被读写。
 
 这是一个插件，不是独立应用：需要一个宿主才能运行。挂载与部署见 [docs/install.zh-CN.md](docs/install.zh-CN.md)。
 
