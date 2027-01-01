@@ -14,7 +14,7 @@
 | Watchers / subscribers | 4 / 0 |
 | 未关闭 issue | 2，均由项目外的一位用户（`WYX-K`）提出 |
 | Contributors（GitHub 列表） | 1——只有 `NBagent-dev` |
-| Releases（GitHub Release 对象） | 0；tags 存在，最新是 `v0.5.0` |
+| Releases（GitHub Release 对象） | 0；tags 存在，最新是 `v0.5.1` |
 | GitHub Actions 运行记录 | 0 |
 | 外部复现报告 | 0 |
 | 外部贡献者 | 0 |
@@ -22,7 +22,7 @@
 ## 两个未关闭的 issue 是什么
 
 - **#1「使用gemini API会报错」（2026-10-19）**：一位外部用户报告经 Gemini 网关的请求因工具 schema 返回 HTTP 400。维护者回了三个可复现实验，说明插件产出的 schema 已经是标准的；报告者说做了本地修改后 Gemini 可以运行。Gemini 支持仍未实现；维护者的计划是先把插件做深，之后再补模型适配层。该 bug 仍 open。
-- **#2「大神，不进一步维护了吗？」（2026-11-11）**：同一位用户问项目是否还在维护。维护者 2026-12-06 回复说到了瓶颈期。此后 2027-01-01 发布了 `v0.5.0`（引擎与作者账本分离、`npm run demo`、第一条公开回流事件见 [docs/evidence.zh-CN.md](evidence.zh-CN.md)、测试可移植、贡献入口）。回复草稿在 `docs/issue-2-reply.md`，需要维护者粘贴。
+- **#2「大神，不进一步维护了吗？」（2026-11-11）**：同一位用户问项目是否还在维护。维护者 2026-12-06 回复说到了瓶颈期。此后 2027-01-01 发布了 `v0.5.0`（引擎与作者账本分离、`npm run demo`、第一条公开回流事件见 [docs/evidence.zh-CN.md](evidence.zh-CN.md)、测试可移植、贡献入口）。同日又发布 `v0.5.1` 补丁版，加入 DSH 宿主范围声明 `engines.dsh` 并修正 npx 安装命令。回复草稿在 `docs/issue-2-reply.md`，需要维护者粘贴。
 
 ## 外部使用怎么计量
 
@@ -34,7 +34,7 @@ P644 记下的工作目标是十个重复使用的外部使用者和三个外部
 
 ## 什么会让数字变化
 
-- 在 issue #2 回复 `v0.5.0` 已发布（草稿已备好）；
+- 在 issue #2 回复 `v0.5.1` 已发布（草稿已备好）；
 - 一位外部用户运行 `npm run demo` 并贴出输出；
 - 来自非维护者的 pull request（模板在 `.github/`）。
 

@@ -14,7 +14,7 @@ This page is the dated baseline for the external signals the project can measure
 | Watchers / subscribers | 4 / 0 |
 | Open issues | 2, both opened by one user outside the project (`WYX-K`) |
 | Contributors (GitHub list) | 1 — `NBagent-dev` only |
-| Releases (GitHub Releases objects) | 0; tags exist, the latest is `v0.5.0` |
+| Releases (GitHub Releases objects) | 0; tags exist, the latest is `v0.5.1` |
 | GitHub Actions runs recorded | 0 |
 | External reproductions reported | 0 |
 | External contributors | 0 |
@@ -22,7 +22,7 @@ This page is the dated baseline for the external signals the project can measure
 ## What the two open issues are
 
 - **#1, "使用gemini API会报错" (2026-10-19)** — an external user reports that requests through a Gemini gateway fail with HTTP 400 because of the tool schema. The maintainer replied with three reproducible experiments showing that the plugin's schema is already standard, and the reporter said a local change made Gemini work. Gemini support is still not built; the maintainer's stated plan is to go deeper on the plugin first and add a model-adaptation layer later. The bug remains open.
-- **#2, "大神，不进一步维护了吗？" (2026-11-11)** — the same user asks whether the project is still maintained. The maintainer replied on 2026-12-06 that the project was at a bottleneck. Since then `v0.5.0` has been released on 2027-01-01 (the engine separated from the author's ledger, `npm run demo`, the first public re-entry event in [docs/evidence.md](evidence.md), portable tests, contribution entry points). A reply draft is in `docs/issue-2-reply.md`; it has to be pasted by the maintainer.
+- **#2, "大神，不进一步维护了吗？" (2026-11-11)** — the same user asks whether the project is still maintained. The maintainer replied on 2026-12-06 that the project was at a bottleneck. Since then `v0.5.0` has been released on 2027-01-01 (the engine separated from the author's ledger, `npm run demo`, the first public re-entry event in [docs/evidence.md](evidence.md), portable tests, contribution entry points). A patch release `v0.5.1` on the same day adds the declared DSH host range (`engines.dsh`) and fixes the npx install command. A reply draft is in `docs/issue-2-reply.md`; it has to be pasted by the maintainer.
 
 ## How external use is measured
 
@@ -34,7 +34,7 @@ The working targets recorded in P644 are ten repeat external users and three ext
 
 ## What would move the numbers
 
-- a reply to issue #2 saying that `v0.5.0` exists (the draft is ready);
+- a reply to issue #2 saying that `v0.5.1` exists (the draft is ready);
 - one external user running `npm run demo` and posting the output;
 - a pull request from someone other than the maintainer (the templates are in `.github/`).
 

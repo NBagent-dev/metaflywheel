@@ -1,6 +1,6 @@
 {
   "name": "metaflywheel",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "An attempt to give an AI assistant a continuous self: a persistent ledger of debts, judgements and lessons that survives restarts and surfaces at the moment it is needed.",
   "type": "module",
   "license": "MIT",

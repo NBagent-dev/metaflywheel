@@ -46,8 +46,9 @@ test('② a github: source updates by re-running add with the explicit spec, nev
 
 test('③ README two rows, CHANGELOG entry and the catalog snapshot are provided for parity', () => {
   const e = entry();
-  assert.ok(DOC.includes('| `' + e.name + '` | ' + e.version + ' |'), 'README directory row must begin | `metaflywheel` | 0.5.0 |');
+  assert.ok(DOC.includes('| `' + e.name + '` | ' + e.version + ' |'), 'README directory row must match the entry version');
   assert.ok(DOC.includes('| `' + e.name + '` | `' + e.update + '` |'), 'README update row must match the update command exactly');
+  assert.ok(DOC.includes('github:NBagent-dev/metaflywheel#v' + e.version), 'the lock-version line must point at the entry version');
   assert.ok(DOC.includes('## 3. CHANGELOG.md'), 'the material must provide a CHANGELOG entry');
   assert.ok(DOC.includes('scripts/verify.ps1'), 'the material must name the upstream parity script');
   assert.ok(DOC.includes('catalogVersion') && DOC.includes('1.59.8') && DOC.includes('2026-11-17'), 'the material must record the upstream catalog it was checked against');

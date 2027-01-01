@@ -21,7 +21,7 @@
 //
 // Usage:
 //   node tools/install-smoke.mjs
-//   node tools/install-smoke.mjs --spec github:NBagent-dev/metaflywheel#v0.5.0
+//   node tools/install-smoke.mjs --spec github:NBagent-dev/metaflywheel#v0.5.1
 //   node tools/install-smoke.mjs --keep
 // Env: DSH_BIN — the dsh executable, or a .js/.mjs/.cjs entry such as the
 //      lib/bin.js of a compatible @deepseek-ai/dsh (e.g. a cached npx install).
@@ -46,7 +46,7 @@ function fail(message) { throw new Fail(message); }
 function usage() {
   console.log('Usage: node tools/install-smoke.mjs [--spec <spec>] [--keep]');
   console.log('  no --spec : npm pack this checkout, install the tarball, activate it in a headless run, then remove it');
-  console.log('  --spec    : install a published source instead of packing (e.g. github:NBagent-dev/metaflywheel#v0.5.0)');
+  console.log('  --spec    : install a published source instead of packing (e.g. github:NBagent-dev/metaflywheel#v0.5.1)');
   console.log('  --keep    : keep the temporary DSH_HOME and packed tarball for inspection');
   console.log('  Env: DSH_BIN (executable or .js entry), NPM_BIN override the dsh / npm executables.');
   console.log('  Requires a DSH that provides std:timer (0.4.0-alpha.2 or later) and satisfies engines.dsh; the old 0.2.0-rc.2 CLI ignores engines.dsh and fails the activation check.');
@@ -165,7 +165,13 @@ try {
   const installed = readJson(installedPath);
   if (installed.name !== 'metaflywheel') fail('unexpected installed package name: ' + installed.name);
   if (!spec && installed.version !== PKG.version) fail('installed version ' + installed.version + ' != repository version ' + PKG.version);
-  console.log('installed: ' + installed.name + '@' + installed.version);
+  if (installed.version === PKG.version && PKG.engines && PKG.engines.dsh) {
+    const installedRange = installed.engines && installed.engines.dsh;
+    if (installedRange !== PKG.engines.dsh) {
+      fail('installed package engines.dsh ' + JSON.stringify(installedRange) + ' != repository engines.dsh ' + JSON.stringify(PKG.engines.dsh));
+    }
+  }
+  console.log('installed: ' + installed.name + '@' + installed.version + ((installed.engines && installed.engines.dsh) ? ' (engines.dsh ' + installed.engines.dsh + ')' : ''));
 
   r = runDsh([...PROFILE, '--dump-config'], { env });
   if (r.error || r.status !== 0) fail('--dump-config failed: ' + tail(r, 4));
