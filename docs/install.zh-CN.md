@@ -8,7 +8,7 @@ MetaFlywheel 是 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai/dsh)
 
 | 需要 | 说明 |
 | --- | --- |
-| DSH 宿主 | `dsh` 命令可用。本仓库在撰写时于 `0.4.0-rc.1` 上验证；其他版本可能契约不同，见文末「故障排查」 |
+| DSH 宿主 | `dsh` 命令可用。下面的 bundle 安装与配置组合于 2027-01-01 在 `0.4.0-rc.2` 上验证；其他版本可能契约不同，见文末「故障排查」 |
 | Node.js 18+ | 只用于运行测试；引擎本身在宿主进程内运行 |
 | 可写的 `~/.dsh/mpm/` | 组合行补丁文件所在目录 |
 
@@ -17,7 +17,8 @@ MetaFlywheel 是 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai/dsh)
 ## 第 1 步：克隆并跑测试（不需要宿主）
 
 ```bash
-git clone <this-repo> && cd metaflywheel
+git clone https://github.com/NBagent-dev/metaflywheel.git
+cd metaflywheel
 node --test
 ```
 
@@ -65,17 +66,25 @@ node --test
 
 本仓库同时是一个自描述的 DSH bundle（自 v0.1.1 起）。`package.json` 声明 `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`，导出 `./cordis.patch.yml` 与 `./package.json`，而 `cordis.patch.yml` 插入的 `mpm-flywheel` 行，其 `name` 就是包名 `metaflywheel`。宿主在组合 bundles 时会经包 main `engine/host.js` 解析这个名字——也就是 `file://` 挂载加载的同一个模块。因此同一个包支持两种形态。
 
-通过宿主插件管理器把包安装进某个 profile（其余参数转发给该 profile 目录里的 pnpm）：
+宿主的插件管理器把包安装进某个 profile，其余参数转发给该 profile 目录里的 pnpm。下面两条命令于 2027-01-01 对着公开仓库实测，环境是隔离的 `DSH_HOME`（临时目录，未改动作者自己的 profile）、DSH `0.4.0-rc.2` 与 pnpm `11.5.0`：
 
 ```bash
-dsh plugin --profile <name> add <package-or-local-path>
+dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0
+dsh --profile <name> --dump-config
 ```
 
-确认包名已在该 profile manifest 的有序 `dsh.profile.bundles` 列表中，然后重启宿主。`dsh --dump-config` 会打印组合树，其中包含 `mpm-flywheel` 的插入行。上面的 `file://` 方法继续受支持，适用于没有宿主插件管理器的场合。
+- 首次使用会初始化新的 profile（输出 `initialized profile <name> at ...`），命令退出码为 0；
+- `metaflywheel` 被加入该 profile manifest 的有序 `dsh.profile.bundles` 列表（全新 profile 上是 `@deepseek-ai/dsh-base`、`metaflywheel`），依赖记作 `github:NBagent-dev/metaflywheel#v0.5.0`；装上的包版本是 `0.5.0`；
+- pnpm 打印了 peer dependency 警告；安装仍退出 0；
+- `--dump-config` 退出 0，并打印 `# == metaflywheel` 段，其中有 `mpm-flywheel` 行与 `name: metaflywheel`。
+
+省略 `#v0.5.0` 会从默认分支安装；实测时它装上的是同一个包版本 `0.5.0`，外加该 tag 之后的提交。
+
+这些命令只验证安装与配置组合：不会启动宿主会话，也不经过模型。确认包名已在该 profile manifest 的有序 `dsh.profile.bundles` 列表中，然后重启宿主。上面的 `file://` 方法继续受支持，适用于没有宿主插件管理器的场合。
 
 profile manifest 就是该 profile 自己的 `package.json`，bundle 列表位于该文件的 `dsh.profile.bundles` 节点下。profile 目录下的覆盖层 `cordis.patch.yml` 必须是一个顶层 YAML 数组；空覆盖层写为 `[]`，因为只有注释的文件会解析成 null 并被宿主拒绝。要在不启动宿主的情况下查看组合树，可运行 `dsh --profile <name> --dump-config` 并检查是否出现 `mpm-flywheel` 行。在 Windows 上，若 `dsh.ps1` shim 被 PowerShell 执行策略拦截，可调用 `dsh.cmd`；本地包可用目录联接（`New-Item -ItemType Junction`）链接进测试 profile。
 
-撰写时的发现状态：仓库已带 GitHub topic `dsh-plugin`（DSH 社区列表使用的索引），而 `metaflywheel` 这个名字尚未发布到 npm registry。安装源请使用本地检出或 git 源。不同宿主版本的插件管理器参数可能不同，具体转发参数以宿主 CLI 参考为准。
+撰写时的发现状态：仓库已带 GitHub topic `dsh-plugin`（DSH 社区列表使用的索引），而 `metaflywheel` 这个名字尚未发布到 npm registry。安装源请使用上面的公开 git 源或本地检出。不同宿主版本的插件管理器参数可能不同，具体转发参数以宿主 CLI 参考为准。
 
 ## 更新
 

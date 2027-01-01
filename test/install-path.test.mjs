@@ -1,0 +1,49 @@
+// P651 · First-mile install path judges: the documented commands must be the
+// ones actually run against the public repository, and the limits stated.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO } from '../tools/ledger-locator.mjs';
+
+const read = (p) => fs.readFileSync(path.join(REPO, p), 'utf8');
+const EN_README = read('README.md');
+const ZH_README = read('README.zh-CN.md');
+const EN_INSTALL = read('docs/install.md');
+const ZH_INSTALL = read('docs/install.zh-CN.md');
+const EN_COMMUNITY = read('docs/community.md');
+const ZH_COMMUNITY = read('docs/community.zh-CN.md');
+
+test('① the documented clone command is the public URL, not a placeholder', () => {
+  const pages = [
+    ['README.md', EN_README],
+    ['README.zh-CN.md', ZH_README],
+    ['docs/install.md', EN_INSTALL],
+    ['docs/install.zh-CN.md', ZH_INSTALL]
+  ];
+  for (const [name, text] of pages) {
+    assert.ok(text.includes('git clone https://github.com/NBagent-dev/metaflywheel.git'), name + ' must give the real clone URL');
+    assert.ok(!text.includes('<this-repo>'), name + ' must not keep the clone placeholder');
+  }
+});
+
+test('② the install docs carry the measured bundle commands, the date and the limits', () => {
+  for (const [name, text] of [['docs/install.md', EN_INSTALL], ['docs/install.zh-CN.md', ZH_INSTALL]]) {
+    assert.ok(text.includes('dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0'), name + ' must give the pinned install spec');
+    assert.ok(text.includes('dsh --profile <name> --dump-config'), name + ' must give the config check');
+    assert.ok(text.includes('mpm-flywheel'), name + ' must name the composed row');
+    assert.ok(text.includes('0.4.0-rc.2'), name + ' must state the DSH version measured');
+    assert.ok(text.includes('2027-01-01'), name + ' must state the measurement date');
+  }
+  assert.ok(/isolated `DSH_HOME`|隔离的 `DSH_HOME`/.test(EN_INSTALL + ZH_INSTALL), 'the measurement must name the isolated DSH_HOME');
+  assert.match(EN_INSTALL, /do not start a host session/, 'the English page must state what was not verified');
+  assert.match(ZH_INSTALL, /不会启动宿主会话/, 'the Chinese page must state what was not verified');
+});
+
+test('③ the community baseline records the one fork without counting it as use', () => {
+  for (const [name, text] of [['docs/community.md', EN_COMMUNITY], ['docs/community.zh-CN.md', ZH_COMMUNITY]]) {
+    assert.ok(text.includes('shiyukonghui/metaflywheel'), name + ' must name the fork');
+    assert.ok(text.includes('a91d93f'), name + ' must name the fork head');
+    assert.ok(/not counted as external use|不计为外部使用/.test(text), name + ' must state that the fork is not counted as use');
+  }
+});

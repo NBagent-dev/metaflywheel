@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **外部用户的第一公里实测（P651）**：在隔离 `DSH_HOME`（临时目录，不碰作者真实 profile）里用 DSH `0.4.0-rc.2` / pnpm `11.5.0` 实测 `dsh plugin --profile smoke add github:NBagent-dev/metaflywheel` 与 `...#v0.5.0`：均退出 0，新建 profile 被自动初始化，`metaflywheel` 进入 `dsh.profile.bundles`（`@deepseek-ai/dsh-base`、`metaflywheel`），装上版本 `0.5.0`；`dsh --profile <name> --dump-config` 退出 0 并输出 `# == metaflywheel` 段（`id: mpm-flywheel`、`name: metaflywheel`）。从公开远端 clone 的 main 与 tag v0.5.0 在作者路径不可见的预加载下：main 495 条 → 475 pass · 20 skipped · 0 fail，tag 492 条 → 472 pass · 20 skipped · 0 fail，`node examples/quickstart.mjs` 均退出 0。README 双语与 `docs/install` 双语把 `<this-repo>` 占位符换成公开 URL，写入实测过的安装命令与边界（只验证安装与配置组合，未启动宿主会话）。社区基线补记唯一 fork `shiyukonghui/metaflywheel`：`main` 指向上游 2026-09-26 的 `a91d93f`，无自有提交、无 PR，不计为外部使用。新增 `test/install-path.test.mjs`（3 条）。
 - **社区基线与维护状态（P650）**：2027-01-01 用公开 GitHub API 记录基线：4 stars · 1 fork · 4 watchers / 0 subscribers · 2 个未关闭 issue（均由外部用户 WYX-K 提出：#1 Gemini 400、#2「大神，不进一步维护了吗？」；维护者均已回复）· contributors 只有 NBagent-dev · releases 0（tag v0.5.0 存在）· Actions runs 0 · 外部复现 0 · 外部贡献者 0。新增 `tools/community-snapshot.mjs`（公开 API 重读数，无 token）；新增双语页 `docs/community.md` / `docs/community.zh-CN.md`（基线表、两个 issue 的事实、外部使用者/外部复现/外部贡献的定义与当前值、什么会让数字变化）；README 双语新增「维护状态 / Maintenance status」小节；新增 `docs/issue-2-reply.md` 回复草稿（由维护者确认后粘贴，本轮没有代为发布）；登记 docs-voice REGIME/GROUPS、新增 `test/community.test.mjs`（3 条）。
 
 ## v0.5.0（2027-01-01）

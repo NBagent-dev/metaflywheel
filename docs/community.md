@@ -37,3 +37,7 @@ The working targets recorded in P644 are ten repeat external users and three ext
 - a reply to issue #2 saying that `v0.5.0` exists (the draft is ready);
 - one external user running `npm run demo` and posting the output;
 - a pull request from someone other than the maintainer (the templates are in `.github/`).
+
+## The one fork
+
+GitHub lists one fork, `shiyukonghui/metaflywheel`, created on 2026-10-08. Its `main` points at `a91d93f` (2026-09-26), which is a commit in the upstream history (P328); the fork has no commit of its own and no branch other than `main`, and the upstream repository has no pull requests. The fork is recorded here as a signal; it is not counted as external use, external reproduction or external contribution.
