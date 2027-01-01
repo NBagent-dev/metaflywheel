@@ -2,7 +2,7 @@
 
 [简体中文](community.zh-CN.md) · **English**
 
-This page is the dated baseline for the external signals the project can measure. Every number below was read from the public GitHub API on 2027-01-01 with `node tools/community-snapshot.mjs`; later readings are added as new dated snapshots rather than rewriting this one.
+This page is the dated baseline for the external signals the project can measure. The GitHub numbers below were read from the public GitHub API on 2027-01-01 with `node tools/community-snapshot.mjs`; the third-party listing section was read from the linked pages on the same day. Later readings are added as new dated snapshots rather than rewriting this one.
 
 ## Baseline, 2027-01-01
 
@@ -41,3 +41,10 @@ The working targets recorded in P644 are ten repeat external users and three ext
 ## The one fork
 
 GitHub lists one fork, `shiyukonghui/metaflywheel`, created on 2026-10-08. Its `main` points at `a91d93f` (2026-09-26), which is a commit in the upstream history (P328); the fork has no commit of its own and no branch other than `main`, and the upstream repository has no pull requests. The fork is recorded here as a signal; it is not counted as external use, external reproduction or external contribution.
+
+## Third-party listings, 2027-01-01
+
+Two directories outside the project already list the repository. Neither listing is an external user, reproduction or contribution: both are automated indexes, and the version each records lags behind the published tags.
+
+- **dshfind.com** ([page](https://dshfind.com/zh/plugins/NBagent-dev/metaflywheel)) — version `0.4.0`, derived from package metadata; the page was updated on 2026-12-27. The install line it prints is the unpinned `dsh plugin --profile web add github:NBagent-dev/metaflywheel`.
+- **dsh.so** ([page](https://www.dsh.so/artifact/metaflywheel/)) — an outside registry whose automated check reports a sandbox install pass (L4) and marks L5 runtime as untested on the latest host `0.4.0-rc.2`; earlier DSH versions are listed as L5 runtime verified for `v0.3.1`. Its install command still points at `github:NBagent-dev/metaflywheel#v0.3.1`, and its compatibility line still shows no DSH version restriction, which is stale relative to the current `engines.dsh` declaration.

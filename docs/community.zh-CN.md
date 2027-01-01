@@ -2,7 +2,7 @@
 
 **简体中文** · [English](community.md)
 
-这一页是项目能测量的外部信号的带日期基线。下面的数字于 2027-01-01 用 `node tools/community-snapshot.mjs` 从公开 GitHub API 读取；以后的读数会作为新的带日期快照追加，而不是改写这一份。
+这一页是项目能测量的外部信号的带日期基线。下面的 GitHub 数字于 2027-01-01 用 `node tools/community-snapshot.mjs` 从公开 GitHub API 读取；第三方目录一节于同日从所链接页面读取。以后的读数会作为新的带日期快照追加，而不是改写这一份。
 
 ## 基线（2027-01-01）
 
@@ -41,3 +41,10 @@ P644 记下的工作目标是十个重复使用的外部使用者和三个外部
 ## 那一个 fork
 
 GitHub 上唯一的 fork 是 `shiyukonghui/metaflywheel`，创建于 2026-10-08。它的 `main` 指向 `a91d93f`（2026-09-26），那是上游历史里的一个提交（P328）；这个 fork 没有自己的提交，也没有 `main` 以外的分支，上游仓库没有任何 pull request。这里把它记为一个信号，不计为外部使用、外部复现或外部贡献。
+
+## 第三方目录（2027-01-01 查到）
+
+项目之外有两家目录站已经收录本仓库。两者都不是外部使用者、外部复现或外部贡献：它们是自动索引，记录的版本也落后于已发布的 tag。
+
+- **dshfind.com**（[页面](https://dshfind.com/zh/plugins/NBagent-dev/metaflywheel)）——版本 `0.4.0`，按包信息推导；页面更新于 2026-12-27。页面给出的安装命令是不钉版本的 `dsh plugin --profile web add github:NBagent-dev/metaflywheel`。
+- **dsh.so**（[页面](https://www.dsh.so/artifact/metaflywheel/)）——外部登记站；自动检查报告沙箱安装（L4）通过，在最新宿主 `0.4.0-rc.2` 上把 L5 运行时标为 untested；较早的 DSH 版本对 `v0.3.1` 标为 L5 runtime verified。安装命令仍指向 `github:NBagent-dev/metaflywheel#v0.3.1`，兼容性一栏仍写不限制 DSH 版本，与当前的 `engines.dsh` 声明相比已经过时。

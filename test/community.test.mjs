@@ -40,3 +40,15 @@ test('③ the snapshot tool reads the public GitHub API without a token', () => 
   assert.ok(SNAP.includes('actions/runs'));
   assert.ok(!/Authorization/i.test(SNAP), 'the public snapshot tool must not need a token');
 });
+
+test('④ third-party directory listings are recorded as signals, not as external use', () => {
+  for (const [name, text] of [['EN', EN], ['ZH', ZH]]) {
+    assert.ok(/dshfind\.com/.test(text), name + ' must name the dshfind listing');
+    assert.ok(/dsh\.so/.test(text), name + ' must name the dsh.so listing');
+    assert.ok(text.includes('0.4.0') && text.includes('v0.3.1'), name + ' must record the versions the directories still show');
+    assert.ok(text.includes('0.4.0-rc.2'), name + ' must record the host the registry check leaves untested');
+    assert.ok(/L4/.test(text) && /L5/.test(text), name + ' must keep the install-check levels');
+  }
+  assert.match(EN, /Neither listing is an external user/, 'EN must say the listings do not count as external use');
+  assert.ok(ZH.includes('两者都不是外部使用者'), 'ZH must say the listings do not count as external use');
+});
