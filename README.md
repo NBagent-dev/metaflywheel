@@ -122,6 +122,8 @@ CI is a claim with a receipt. Check the Actions tab or the workflow-runs API bef
 
 The claim specific to this repository is also checkable without trusting the author. Commit messages name the problem they serve (for example `P618`); a converged problem has one or more deposits; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later.
 
+Two records are public. [docs/evidence.md](docs/evidence.md) records the first complete re-entry event the live ledger has observed — one tool-closed event in one instance — and states what it does not show. [docs/ledger.sample.md](docs/ledger.sample.md) shows the generated index format for a small sample ledger.
+
 The repository does not carry one person's ledger. A fresh clone starts with an empty ledger (created on first run under `.mpm/`), and [docs/ledger.sample.md](docs/ledger.sample.md) is the index generated from the small sample ledger at `examples/sample-ledger.json`. The generated index of the author's long-running instance is archived on the isolated [`ledger-evidence` branch](https://github.com/NBagent-dev/metaflywheel/tree/ledger-evidence); it is evidence of continuous use, not a prerequisite.
 
 ## Current position
@@ -218,6 +220,8 @@ cp tools/pre-commit .git/hooks/pre-commit    # once; checks every commit after
 Commit messages state why rather than what. When a change follows from a recorded decision, the ID is carried in the message: `fix: judge ⑦ misreads dates (P571)`.
 
 Reading the paper is not a prerequisite. Understanding internal IDs is not required either: `P019-M14` is bookkeeping, and an ID never has to be read in order to understand what the project does. Agreement with the project's objective is not required; a change that makes the tests faster or the judges sharper is valuable regardless.
+
+More detail, including privacy rules and where to start, is in [CONTRIBUTING.md](CONTRIBUTING.md); issue templates are in `.github/ISSUE_TEMPLATE/`.
 
 ## Reference
 

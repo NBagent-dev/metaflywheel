@@ -122,6 +122,8 @@ CI 是一个需要回执的主张。把它算作守门之前，先看 Actions �
 
 本仓库特有的主张也可以在不信任作者的前提下核对：提交信息写明它服务于哪个问题（例如 `P618`）；一个收敛的问题有一条或多条沉积；每条沉积是引擎在运行时写下的文件，包含时间戳、它当时解决的问题，以及后来收到的更正。
 
+有两份公开记录。[docs/evidence.zh-CN.md](docs/evidence.zh-CN.md) 记录活账本目前观察到的第一条完整回流事件（一个实例里的单条事件，由工具裁决关闭），并写明它不说明什么；[docs/ledger.sample.md](docs/ledger.sample.md) 展示小样例账本生成的索引格式。
+
 仓库不携带某个人的账本。新克隆从空账本开始（首次运行时在 `.mpm/` 下建立），[docs/ledger.sample.md](docs/ledger.sample.md) 是由 `examples/sample-ledger.json` 这份小样例生成的索引。作者长期运行实例的生成索引归档在独立的 [`ledger-evidence` 分支](https://github.com/NBagent-dev/metaflywheel/tree/ledger-evidence)，它是连续使用的证据，不是使用插件的前提。
 
 ## 当前定位
@@ -218,6 +220,8 @@ cp tools/pre-commit .git/hooks/pre-commit    # 安装一次，之后每次提交
 提交信息写为什么，而不是改了什么。若改动来自一条已记录的决定，在信息中带上它的编号：`fix: 判据 ⑦ 把日期读错了 (P571)`。
 
 阅读论文不是前提。理解内部编号也不是必需：`P019-M14` 只是记账，为了解这个项目在做什么，永远不需要读任何一个编号。认同项目的目标同样不是前提；一项让测试更快或判据更锐利的改动，在任何立场下都有价值。
+
+更详细的贡献说明（含隐私与从哪里开始）见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)；issue 模板在 `.github/ISSUE_TEMPLATE/`。
 
 ## 参考
 

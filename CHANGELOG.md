@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.5.0（2027-01-01）
+
+**社区化的第一个发布点**：核心仓库只发引擎与样例；`npm run demo`；第一条真实完整回流事件（工具裁决）公开在 `docs/evidence.md`；测试可移植；CI 声明如实；贡献入口。
+
+- **发布 v0.5.0：公开第一条回流证据与贡献入口（P649）**：package.json / DEVELOPMENT 版本 0.4.0 → 0.5.0，CHANGELOG 的 Unreleased 收束为 v0.5.0（2027-01-01），annotated tag v0.5.0 推 origin + gitee。新增双语证据页 docs/evidence.md / docs/evidence.zh-CN.md：公开第一条真实完整回流事件 `Rmyd0vhhl-kz0o`（t=`P327-M271`、a=改写双语 README 的 CI 声明、c=没有它会只写「CI 已配置」而不查 /actions/runs、o=source tool value 1），并写明边界（一个实例里的一条事件、工具裁决不是用户或独立验证器、不是外部复现、干净克隆 reentries 为 0、如何核对与复现）；登记 docs-voice REGIME 与双语组；新增 test/evidence.test.mjs（3 条：双语互链与事件字段、边界声明、若本地账本有该事件则字段一致否则显式 skip）；README 双语「可自行核对的证据」段链接证据页。新增 CONTRIBUTING.md / CONTRIBUTING.zh-CN.md、.github/ISSUE_TEMPLATE/bug_report.md、.github/ISSUE_TEMPLATE/feature_request.md、.github/ISSUE_TEMPLATE/config.yml、.github/PULL_REQUEST_TEMPLATE.md；README 贡献节链接。install/dsh-plugin-collection.pr.md 版本更新到 0.5.0 并注明 release tag。
 
 - **测试可移植性：干净机器上不再红 44 条（P648）**：用预加载把作者机器的路径变不可见后，干净克隆上的 `node --test` 实测 442 pass / 44 fail；原因是 15 个测试/审计脚本写死 `C:/Users/Administrator/...`，awareness-panel、triggers、unforeseen 对作者的 `.mpm` 数据没有守卫，agenda ④b、persist-keys ⑤ 缺账本时静默 `return`。新增 `tools/ledger-locator.mjs`（`MPM_LEDGER` → 仓库内 `.mpm/flywheel.json` → 仓库父目录 `.mpm/flywheel.json`；`REPO` 由 `import.meta.url` 计算）；所有判据改用发现，缺账本用 `node:test` 的 `t.skip(原因)`（计入 skipped），依赖仓库路径的判据/脚本改成相对 `REPO`；被 `node --test` 执行的脚本缺账本时打印跳过原因并退出 0；`run-heartbeat` 改为相对 import；`merge-duplicate-hits` 仍只在 `--apply` 时写盘。新增 `test/portability.test.mjs`（3 条：test/tools 下无作者绝对路径、REPO 来自模块 URL、findLedger 只返回空或存在的路径）。实测：作者机器 489/489（skipped 0）；模拟外机（作者路径不可见）489 条：470 pass · 19 skipped · 0 fail
 - **CI 声明纠正：工作流存在 ≠ CI 已运行（P647）**：GitHub API 实测（2027-01-01）显示仓库 `.github/workflows/ci.yml` 的 workflow state=active，但 `/actions/runs` 与 `?branch=main` 的 total_count 均为 0，HEAD `a529279` 的 commit status 为空。README 双语原称「CI 在每次 push/PR 于 Node 20/22 跑完整套件」，与事实不符；现改为：工作流已定义，是否运行过是另一件事（给出 Actions 页 / workflow-runs API 的核对方法、2027-01-01 实测 0 次运行、本地干净克隆 + `node --test` 仍是当前可用的第三层），并说明首次运行如何启用（仓库启用 Actions、验证邮箱、手动 `workflow_dispatch`）。`ci.yml` 增加 `workflow_dispatch` 触发器；`docs/install` 双语把「以 CI 为准」改为「以本地输出为准，是否已运行看 Actions 页」。本轮用 `mpm_adopt` 采用 P327-M271（前置条件≠结果）后动手，并以工具裁决关闭回流事件（`source=tool`）。

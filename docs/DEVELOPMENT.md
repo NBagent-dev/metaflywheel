@@ -4,7 +4,7 @@
 
 > This document answers one question: **how does a newcomer (or the maintainer three months from now) change this plugin without breaking it.** It does not explain why the plugin should exist (that is `theory.md`), and it does not list historical IDs (a generated index, `ledger.sample.md`, shows their shape; the author's instance index is on the `ledger-evidence` branch).
 
-**Version**: `0.4.0` · entry point `engine/host.js` · judges: `node --test` (the count is not written here; hand-written counts go stale)
+**Version**: `0.5.0` · entry point `engine/host.js` · judges: `node --test` (the count is not written here; hand-written counts go stale)
 
 ---
 
