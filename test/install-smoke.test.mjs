@@ -26,6 +26,12 @@ test('② the tool uses a throwaway DSH_HOME and covers add / dump-config / remo
   assert.ok(SRC.includes('mpm-flywheel'), 'must check the composed mpm-flywheel row');
   assert.ok(!SRC.includes('homedir('), 'must not derive DSH_HOME from the user home');
   assert.ok(!/DSH_HOME:\s*process\.env\.DSH_HOME/.test(SRC), 'must not reuse an inherited DSH_HOME');
+  assert.ok(SRC.includes("'--from-default-profile'") && SRC.includes('headless'), 'must initialise a headless profile for the activation probe');
+  assert.ok(SRC.includes("'--json'"), 'must boot the profile for a one-shot task');
+  assert.ok(SRC.includes('[mpm][engine]'), 'must require the engine mount line');
+  assert.ok(SRC.includes('did not activate') && SRC.includes('pending \\(waiting for service'), 'must fail on a pending entry');
+  assert.ok(SRC.includes('DEEPSEEK_API_KEY'), 'must run the probe without a model credential');
+  assert.ok(SRC.includes('runDsh'), 'dsh calls must support a .js entry point');
 });
 
 test('③ a missing dsh is an explicit skip (exit 0, no PASS line)', () => {

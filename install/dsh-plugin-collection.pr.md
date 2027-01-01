@@ -84,10 +84,13 @@
 > - 安装：`npx --yes -p @deepseek-ai/dsh dsh plugin --profile web add github:NBagent-dev/metaflywheel`
 > - 更新：重跑同一条 `add`（GitHub 源；本插件未发布到 npm，registry 为 404；不写不带 spec 的 add/update）
 > - 锁版本：`github:NBagent-dev/metaflywheel#v0.5.0`
-> - 实测（2027-01-01；隔离 DSH_HOME；`dsh` CLI 0.2.0-rc.2；pnpm 11.5.0）：装进全新 profile 退出 0，
+> - 宿主版本要求：DSH ≥ `0.4.0-alpha.2`（提供 `std:timer`）。旧 CLI `0.2.0-rc.2` 能安装并组合 bundle，但插件停在 `pending (waiting for service: std:timer)`。
+> - 安装实测（2027-01-01；隔离 DSH_HOME；`dsh` CLI 0.2.0-rc.2；pnpm 11.5.0）：装进全新 profile 退出 0，
 >   `dsh.profile.bundles` 为 `@deepseek-ai/dsh-base`、`metaflywheel`，`dsh --profile <name> --dump-config`
->   退出 0 并含 `# == metaflywheel` 段（`id: mpm-flywheel`、`name: metaflywheel`）。**未在真实宿主会话中加载验证**；
->   pnpm 会打印 peer-dependency 警告但不影响退出码。
+>   退出 0 并含 `# == metaflywheel` 段（`id: mpm-flywheel`、`name: metaflywheel`）；pnpm 会打印 peer-dependency 警告但不影响退出码。
+> - 激活实测（2027-01-01；隔离 DSH_HOME；`@deepseek-ai/dsh@0.4.0-rc.2`（npm 最新）；headless 模板 profile）：
+>   一次性任务打印 `[mpm][engine] 认知飞轮引擎已挂载（组合行）…`，无 `pending` / `did not activate`；
+>   随后停在 `MISSING_CREDENTIAL`（未完成模型回合）。
 >
 > **插件形态（DSH bundle 契约；这不是本目录的收录标准）**：
 > - 包根 `cordis.patch.yml`：insert `mpm-flywheel` 行

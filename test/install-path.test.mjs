@@ -47,3 +47,18 @@ test('③ the community baseline records the one fork without counting it as use
     assert.ok(/not counted as external use|不计为外部使用/.test(text), name + ' must state that the fork is not counted as use');
   }
 });
+
+test('④ the install docs and READMEs state the host requirement: std:timer since 0.4.0-alpha.2, old CLI leaves it pending', () => {
+  for (const [name, text] of [['docs/install.md', EN_INSTALL], ['docs/install.zh-CN.md', ZH_INSTALL]]) {
+    assert.ok(text.includes('std:timer'), name + ' must name the required service');
+    assert.ok(text.includes('0.4.0-alpha.2'), name + ' must state the minimum host version');
+    assert.ok(/pending/.test(text), name + ' must state that the old CLI leaves the plugin pending');
+    assert.ok(/headless/.test(text), name + ' must state how activation was measured');
+    assert.ok(text.includes('@deepseek-ai/dsh@0.4.0-rc.2'), name + ' must name the CLI used for the activation run');
+  }
+  for (const [name, text] of [['README.md', EN_README], ['README.zh-CN.md', ZH_README]]) {
+    assert.ok(text.includes('std:timer'), name + ' must name the required service');
+    assert.ok(text.includes('0.4.0-alpha.2'), name + ' must state the minimum host version');
+    assert.ok(text.includes('headless'), name + ' must state how activation was measured');
+  }
+});

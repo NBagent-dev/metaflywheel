@@ -8,7 +8,7 @@ MetaFlywheel 是 [DSH（DeepSeek Harness）](https://github.com/deepseek-ai/dsh)
 
 | 需要 | 说明 |
 | --- | --- |
-| DSH 宿主 | `dsh` 命令可用。下面的 bundle 安装与配置组合于 2027-01-01 在 `dsh` CLI `0.2.0-rc.2` 上验证；`file://` 挂载的运行宿主报告 `0.4.0-rc.2`。其他版本可能契约不同，见文末「故障排查」 |
+| DSH 宿主 | `dsh` 命令可用。插件注入 `std:timer`，DSH 自 `0.4.0-alpha.2` 起提供该服务：`dsh` CLI `0.2.0-rc.2` 能安装 bundle，但插件会停在 pending。下面的安装与配置组合于 2027-01-01 用该 CLI 验证；激活则在 `@deepseek-ai/dsh@0.4.0-rc.2`（npm 最新）的 headless 宿主运行中验证。`file://` 挂载的运行宿主报告 `0.4.0-rc.2`。其他版本可能契约不同，见文末「故障排查」 |
 | Node.js 18+ | 只用于运行测试；引擎本身在宿主进程内运行 |
 | 可写的 `~/.dsh/mpm/` | 组合行补丁文件所在目录 |
 
@@ -80,9 +80,11 @@ dsh --profile <name> --dump-config
 
 省略 `#v0.5.0` 会从默认分支安装；实测时它装上的是同一个包版本 `0.5.0`，外加该 tag 之后的提交。
 
+**宿主要求。** 引擎注入 `std:timer`；DSH 自 `0.4.0-alpha.2` 起提供该服务。上面安装所用的 `dsh` CLI `0.2.0-rc.2` 的计时服务仍叫 `timer`，所以它能安装并组合 bundle，但插件在那个宿主里停在 pending。用 `@deepseek-ai/dsh@0.4.0-rc.2`（2027-01-01 时 npm 最新）在隔离 `DSH_HOME` 中以 `headless` 模板建 profile，首次一次性运行打印了 `[mpm][engine] ...` 挂载日志；随后因缺少模型凭据停止，未完成模型回合。
+
 这些命令只验证安装与配置组合：不会启动宿主会话，也不经过模型。确认包名已在该 profile manifest 的有序 `dsh.profile.bundles` 列表中，然后重启宿主。上面的 `file://` 方法继续受支持，适用于没有宿主插件管理器的场合。
 
-发布前可运行 `npm run smoke:install`：它用 `npm pack` 打包本检出，把 tarball 装进临时 `DSH_HOME` 里的全新 profile，核对 profile 的 bundle 列表与 `--dump-config` 输出，然后移除插件并删除临时 home。用户自己的 DSH profile 不会被触碰。加 `--spec github:NBagent-dev/metaflywheel#v0.5.0` 可改为检查已发布的 tag，而不是工作区；加 `--keep` 可保留临时目录现场。该工具需要 `dsh` 命令；找不到时打印 `skip` 并以 0 退出。
+发布前可运行 `npm run smoke:install`：它在临时 `DSH_HOME` 里用 `headless` 模板建全新 profile，用 `npm pack` 打包本检出并安装 tarball，核对 profile 的 bundle 列表与 `--dump-config` 输出，再用空模型凭据启动一次 headless 一次性任务，检查引擎是否激活（不得出现 `pending (waiting for service: std:timer)`，且出现 `[mpm][engine]` 挂载日志），然后移除插件并删除临时 home。用户自己的 DSH profile 不会被触碰。加 `--spec github:NBagent-dev/metaflywheel#v0.5.0` 可改为检查已发布的 tag，而不是工作区；加 `--keep` 可保留临时目录现场。该工具需要提供 `std:timer` 的 DSH CLI（`0.4.0-alpha.2` 或更晚）；用 `DSH_BIN` 指定它的可执行文件或 `lib/bin.js`。旧的 `0.2.0-rc.2` CLI 会在激活检查处按设计失败。找不到 `dsh` 时打印 `skip` 并以 0 退出。
 
 profile manifest 就是该 profile 自己的 `package.json`，bundle 列表位于该文件的 `dsh.profile.bundles` 节点下。profile 目录下的覆盖层 `cordis.patch.yml` 必须是一个顶层 YAML 数组；空覆盖层写为 `[]`，因为只有注释的文件会解析成 null 并被宿主拒绝。要在不启动宿主的情况下查看组合树，可运行 `dsh --profile <name> --dump-config` 并检查是否出现 `mpm-flywheel` 行。在 Windows 上，若 `dsh.ps1` shim 被 PowerShell 执行策略拦截，可调用 `dsh.cmd`；本地包可用目录联接（`New-Item -ItemType Junction`）链接进测试 profile。
 

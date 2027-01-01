@@ -59,7 +59,8 @@ test('③ README two rows, CHANGELOG entry and the catalog snapshot are provided
 test('④ the material separates the bundle contract from curation and states the limits', () => {
   assert.ok(DOC.includes('DSH bundle 契约'), 'the bundle contract must be named as such');
   assert.ok(DOC.includes('不是本目录的收录标准'), 'the bundle contract must not be called the collection standard');
-  assert.ok(DOC.includes('未在真实宿主会话'), 'the material must state that a live host session was not verified');
+  assert.ok(DOC.includes('未完成模型回合'), 'the material must state that no model turn was completed');
+  assert.ok(DOC.includes('std:timer') && DOC.includes('0.4.0-alpha.2'), 'the material must state the host requirement');
   assert.ok(DOC.includes('Gemini'), 'the known Gemini limitation must be kept');
   assert.ok(DOC.includes('不是外部复现'), 'the material must state what the public evidence is not');
 });
