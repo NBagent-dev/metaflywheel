@@ -39,7 +39,8 @@
   "scripts": {
     "test": "node --test",
     "demo": "node examples/quickstart.mjs",
-    "smoke:install": "node tools/install-smoke.mjs"
+    "smoke:install": "node tools/install-smoke.mjs",
+    "verify:collection": "node tools/collection-verify.mjs"
   },
   "repository": {
     "type": "git",

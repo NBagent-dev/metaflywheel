@@ -9,6 +9,8 @@
 > 上游 README「更新机制与命令规范」与「Registry 缓存滞后警示」约定：GitHub 源的插件**重跑同一条 `add github:...` 即更新**，
 > 不要改跑不带 spec 的 add/update（会被 npm registry 解析）。本插件不在 npm（registry 404），
 > 因此 `install` 与 `update` 都使用显式 github: spec。
+>
+> **本地预演（2027-01-01，上游 main `fc832e6a`）**：`npm run verify:collection` 通过 GitHub contents API 取上游 `plugins.json` / `README.md` / `scripts/verify.ps1`，在临时副本里按本素材把条目从 13 增到 14、catalogVersion 1.59.8→1.59.9、updatedAt→2027-01-01，并在 README 两表插入对应行；在隔离 `HOME` 的 `web` profile 里只放 `metaflywheel`（`github:NBagent-dev/metaflywheel#v0.5.1`），其余 13 条用上游支持的 `verify.ignore.json` 标明未安装。上游 `verify.ps1 -Profile web` 输出：`校验通过：catalogVersion=1.59.9 updatedAt=2027-01-01 条目=14 (Profile: web)，README 两表与实装一致。` 这不是维护者的真实 profile，也不是已提交的 PR；PR 仍需用户 fork 后在真实 profile 实装并运行 verify。
 
 ## 1. plugins.json 新增条目（追加到 plugins 数组末尾）
 
@@ -97,7 +99,7 @@
 > - `main`/`exports` 指向插件模块 `engine/host.js`
 >
 > **质量信号**：`npm run demo` 离线可跑；`node --test` 在干净克隆可跑（无本地账本时账本依赖判据显式 skip，原因可见）；
-> release tag `v0.5.1`；MIT；CHANGELOG 完整；`docs/evidence.md` 公开第一条完整回流事件并注明边界
+> release tag `v0.5.1`；MIT；CHANGELOG 完整；收录素材已在临时副本上通过上游 `scripts/verify.ps1` 预演（隔离 HOME，其他条目经 `verify.ignore.json` 跳过）；`docs/evidence.md` 公开第一条完整回流事件并注明边界
 > （一个实例里的一条事件、工具裁决，不是外部复现）。
 >
 > **已知限制**：经网关调用 Gemini 返回 400（issue #1）未适配；模型适配层尚未实现；
