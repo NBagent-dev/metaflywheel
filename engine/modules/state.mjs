@@ -127,6 +127,7 @@ import { t } from "./i18n.mjs";                 // ★P620：渲染面一律走�
 import { mergeUnknowns } from "./unknowns.mjs";          // ★P517③：未核清单（记忆的另一半：我不知道的东西）
 import { mergeHits } from "./hits.mjs";                  // ★P519：回流（命中的处置必须留痕）
 import { mergeAdopts } from "./adopt.mjs";               // ★P526：采用（动手前检索并真的采用）
+import { mergeReentries } from "./reentry.mjs";          // ★P642：回流事件（t/m/a/c/o 的第一等记录）
 import { mergeTrials } from "./trials.mjs";             // ★P608 L3：试次账本（选择→外生结果）
 import { mergeDissents } from "./dissent.mjs";           // ★P611：异议账（代理对用户的立场）
 import { mergeRevisions } from "./revisions.mjs";       // ★P611：双向修订账（旧→新）
@@ -238,6 +239,9 @@ async function restoreImpl(e) {
     e.state.hits = mergeHits(e.state.hits, (best.data && best.data.hits) || []);
     // ★P526：**采用**（动手前检索并真的采用）。归并而非覆盖——否则回环率跨代即失真。
   e.state.adopts = mergeAdopts(e.state.adopts, (best.data && best.data.adopts) || []);
+  // ★P642：**回流事件**——t/m/a/c/o 的第一等记录。归并而非覆盖（P514 纪律）；
+    //   mergeReentries 内部让 closed 压过 open，否则重启会把已结算的回流事件变回未结算。
+    e.state.reentries = mergeReentries(e.state.reentries, (best.data && best.data.reentries) || []);
   // ★P608 L3：**试次账本**——选择与外生结果的配对记录。归并而非覆盖（P514 纪律）；
     //   mergeTrials 内部让 closed 压过 open，否则重启/懒加载会把已结算的试次变回未结算。
     e.state.trials = mergeTrials(e.state.trials, (best.data && best.data.trials) || []);
@@ -366,6 +370,8 @@ async function persistImpl(e) {
     hits: Array.isArray(e.state.hits) ? e.state.hits.slice(-300) : [],
     // ★P526：采用（动手前检索并真的采用）——回环率的唯一数据源。空数组也落盘（schema 口径同前）。
   adopts: Array.isArray(e.state.adopts) ? e.state.adopts.slice(-300) : [],
+    // ★P642：**回流事件**（t/m/a/c/o；外生结果只能外部来源关闭）。空数组也落盘（schema 口径同 adopts）。
+    reentries: Array.isArray(e.state.reentries) ? e.state.reentries.slice(-600) : [],
   // ★P608 L3：**试次账本**（选择→外生结果）。空数组也落盘（schema 口径同 adopts）。
   trials: Array.isArray(e.state.trials) ? e.state.trials.slice(-600) : [],
     // ★P608 L3：策略臂登记（预注册）。null = 未登记（不启用任何实验）。

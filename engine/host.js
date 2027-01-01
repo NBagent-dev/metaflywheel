@@ -37,7 +37,7 @@ export const name = "mpm-flywheel";
 export const inject = ["systemPrompt", "tools", "fs", "sandboxPolicy", "std:timer"];
 
 export function apply(ctx) {
-  const state = { seq: 0, problems: {}, sediments: [], patrol: { rounds: 0, lastAt: 0, lastReport: '' }, measure: { samples: [], driftSignals: [] }, constitution: { autonomy: true, grantedAt: null, log: [], pending: [], lastFireAt: 0 }, valence: { events: [] }, narrations: [], trials: [], policy: null, dissents: [], revisions: [] };
+  const state = { seq: 0, problems: {}, sediments: [], patrol: { rounds: 0, lastAt: 0, lastReport: '' }, measure: { samples: [], driftSignals: [] }, constitution: { autonomy: true, grantedAt: null, log: [], pending: [], lastFireAt: 0 }, valence: { events: [] }, narrations: [], trials: [], reentries: [], policy: null, dissents: [], revisions: [] };
   const fsSvc = ctx.get('fs');
   const policy = ctx.get('sandboxPolicy');
   const diag = { lastSource: 'none', lastEvidence: null, lastRestore: '' };

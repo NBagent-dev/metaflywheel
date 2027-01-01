@@ -66,6 +66,7 @@ DSH host
 | `promise.mjs` | **promise / fulfilment**: `awakenWhen` goes from write-only to mechanically evaluable and wake-capable |
 | `valence.mjs` | **valence ledger** R(t): the prompt-level reinforcement source |
 | `adopt.mjs` | **adoption**: a deposit was really used before acting (including the counterfactual) |
+| `reentry.mjs` | **re-entry event**: first-class record of `t` (which old thought) / `m` (moment) / `a` (action) / `c` (counterfactual) / `o` (exogenous outcome); `open` requires three fields; `close` accepts exogenous sources only; `audit` reconstructs historical gaps read-only |
 | `unforeseen.mjs` | **type ledger**: counts carry no information, type distributions do |
 
 ### 3.3 Presentation ("how it becomes visible")
@@ -115,6 +116,7 @@ hits           [Hit]
 unknowns       [Unknown]
 promises       [Promise]        (expressed inside problems as awakenWhen)
 adopts         [Adopt]
+reentries      [Reentry]        re-entry event: t/m/a/c/o (outcome can only be closed by an exogenous source)
 valence        { events: [] }   event source for R(t)
 measure        { samples: [ {at, active, staleN, ak, s} ] }   at most 48
 constitution   { autonomy, grantedAt, log, lastFireAt, pending }

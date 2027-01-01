@@ -228,6 +228,7 @@ const REQUIRED_STRINGS = {
 import { addUnknown, resolveUnknown, openUnknowns, unknownLine } from "./unknowns.mjs";
 import { disposeHit, openHits, hitsLine } from "./hits.mjs";   // ★P519 回流
 import { recordAdopt, adoptRate, adoptLine } from "./adopt.mjs";  // ★P526 采用
+import { openReentry, closeReentry, tallyReentries, auditReentry } from "./reentry.mjs";   // ★P642 回流事件（t/m/a/c/o）
 // ★P517：委托人的思考方式（原话 / 约束对象 / 场合）——与"我的"节律并列的一等公民。
 import { recordPrincipal, principalLine } from "./principal.mjs";
 const REQUIRED_NUMBERS = {
@@ -932,13 +933,102 @@ export function makeTools(deps) {
           });
           if (!r.entry) return { ok: false, report: '未记入：' + r.reason };
           d.state.adopts = r.list;
+          // ★P642：采用自动接上回流事件（t=沉积, m=现在, a=forWhat, c=withoutIt, ref=adopt id）——
+          //   采用回答"动手前真的用了吗"，回流事件补上"结果如何"（只能由外生来源关闭）。
+          const rr = openReentry(d.state.reentries, {
+            at: Date.now(), t: r.entry.sedimentId, a: r.entry.forWhat, c: r.entry.withoutIt, ref: r.entry.id
+          });
+          if (rr.entry) d.state.reentries = rr.list;
           const pr = await d.persist();
           const rate = adoptRate(d.state);
           return { ok: true, report: '已记一次采用（**回环率 ' + rate.rate + '%**：' + rate.adopted + '/' + rate.total + '）：'
             + r.entry.sedimentId + ' 用于「' + r.entry.forWhat + '」——没有它：' + r.entry.withoutIt
+            + (rr.entry
+              ? '\n已自动开一条回流事件 ' + rr.entry.id + '（待外生结果关闭：mpm_reentry action=close id=' + rr.entry.id + ' source=user|verifier|tool|recurrence value=0|1）'
+              : '\n⚠ 回流事件未开：' + rr.reason)
             + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason)) };
         }
         return { ok: true, report: adoptLine(d.state) || '（还没有采用记录——**回环率 0%**：检索到的沉积一次都还没被真的用上）' };
+      }
+    ),
+    // ★P642 回流事件：t/m/a/c/o 的第一等记录。adopt 自动开一条（ref=采用 id），外生结果由本工具关闭。
+    mkTool(
+      'mpm_reentry',
+      'MPM回流事件(P642)：把「哪条旧思考 t / 哪个时刻 m / 进了哪个动作 a / 没有它会怎样 c / 外生结果 o」做成一条可审计的记录。open：登记（t/a/c 必填；m=现在）；close：只除外生来源 user|verifier|tool|recurrence 与二元值 0|1（自报不算结果；已关闭不可重开/改分）；list（默认）：查看事件与计数；audit：只读重建历史 adopts/hits/trials 与 reentries 的字段齐备度，指出断点。纪律：mpm_adopt 成功后会**自动开**一条回流事件（ref=采用 id）——不要把自报当 o。',
+      {
+        properties: {
+          action: { type: 'string', description: 'open（开回流事件）| close（用外生结果关闭）| list（默认，查看）| audit（只读审计历史与当前字段齐备度）' },
+          id: { type: 'string', description: 'close 必填：open 返回的回流事件 id' },
+          t: { type: 'string', description: 'open 必填：哪条旧思考（沉积 ID / principal key / 教训）' },
+          a: { type: 'string', description: 'open 必填：进入了哪个动作或决定（要能定位）' },
+          c: { type: 'string', description: 'open 必填：反事实——没有它，这一次会怎样' },
+          value: { type: 'number', description: 'close 必填：二元结果 0=未生效 / 1=生效' },
+          source: { type: 'string', description: 'close 必填：外生来源 user|verifier|tool|recurrence（self 自报不收）' },
+          note: { type: 'string', description: 'close 可选：证据或备注' }
+        }
+      },
+      [],
+      async function (args) {
+        const d = CURRENT_DEPS;
+        const act = String(args.action || 'list').toLowerCase();
+        if (!Array.isArray(d.state.reentries)) d.state.reentries = [];
+        if (act === 'open') {
+          const r = openReentry(d.state.reentries, { at: Date.now(), t: args.t, a: args.a, c: args.c });
+          if (!r.entry) return { ok: false, report: '未开回流事件：t / a / c 三件必填（旧思考 / 动作 / 反事实）——缺一不记。' };
+          d.state.reentries = r.list;
+          const pr = await d.persist();
+          return {
+            ok: true,
+            report: '已开回流事件 ' + r.entry.id + '（t=' + r.entry.t + ' · a=' + String(r.entry.a).slice(0, 60) + '）\n只等外生结果关闭（mpm_reentry action=close id=' + r.entry.id + ' source=user|verifier|tool|recurrence value=0|1）；自报不算结果'
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'close') {
+          const rv = args.value;
+          const num = (rv === 0 || rv === 1) ? rv : ((rv === '0' || rv === '1') ? Number(rv) : NaN);
+          const r = closeReentry(d.state.reentries, String(args.id || ''), {
+            source: args.source, value: num, note: args.note, at: Date.now()
+          });
+          if (!r.entry) {
+            const why = r.reason === 'outcome must have source in user|verifier|tool|recurrence and binary value'
+              ? '只收外生来源 user|verifier|tool|recurrence 与二元值 0|1（自报不算结果）'
+              : (r.reason === 're-entry is already closed (an outcome is immutable)' ? '该回流事件已结算，不可重开或改分' : r.reason);
+            return { ok: false, report: '未关闭：' + why };
+          }
+          d.state.reentries = r.list;
+          const pr = await d.persist();
+          const o = r.entry.outcome;
+          return {
+            ok: true,
+            report: '已关闭回流事件 ' + r.entry.id + '：' + (o.value === 1 ? '生效（1）' : '未生效（0）')
+              + ' · 来源 ' + o.source + (o.note ? ' · ' + o.note : '')
+              + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason))
+          };
+        }
+        if (act === 'audit') {
+          const au = auditReentry(d.state);
+          const lines = au.channels.map(function (r) {
+            return '  ' + (r.name + '          ').slice(0, 10) + ' n=' + r.n + ' · t=' + r.t + ' m=' + r.m + ' a=' + r.a + ' c=' + r.c + ' o=' + r.o
+              + ' · t/m/a/c=' + r.tmac + ' · 完整 t/m/a/c/o=' + r.complete;
+          });
+          return {
+            ok: true,
+            report: '回流审计（只读，不改账本）\n' + lines.join('\n')
+              + '\n结论：' + (au.legacyComplete === 0
+                ? '历史账本（adopts/hits/trials）里没有一条同时具备 t/m/a/c/o。'
+                : '历史账本里已有 ' + au.legacyComplete + ' 条完整 t/m/a/c/o。')
+              + '\n新账本 reentries：' + au.channels[3].n + ' 条 · 其中完整 ' + au.channels[3].complete + ' 条 · 已结算 ' + tallyReentries(d.state.reentries).closed + ' 条。'
+          };
+        }
+        if (act !== 'list') return { ok: false, report: 'action 只认 open / close / list / audit，收到「' + act + '」' };
+        const st = tallyReentries(d.state.reentries);
+        if (!st.total) return { ok: true, report: '（还没有回流事件——先用 mpm_reentry action=open 登记 t/a/c；mpm_adopt 会自动开一条）' };
+        const srcs = Object.keys(st.bySource).map(function (k) { return k + '=' + st.bySource[k]; }).join(' · ') || '—';
+        const recent = d.state.reentries.slice(-8).map(function (x) {
+          return '  ' + x.id + ' [' + x.status + '] t=' + String(x.t).slice(0, 22) + ' · a=' + String(x.a).slice(0, 28)
+            + (x.outcome ? ' · o=' + x.outcome.value + '(' + x.outcome.source + ')' : ' · 待外生结果');
+        });
+        return { ok: true, report: '回流事件：' + st.total + ' 条 · 待外生结果 ' + st.open + ' · 已关闭 ' + st.closed + '（来源 ' + srcs + '）\n' + recent.join('\n') };
       }
     ),
     mkTool(

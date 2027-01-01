@@ -130,6 +130,8 @@ test('稳定性·非法输入：所有工具在缺参数/错参数下必须返�
   // ★P519：回流——空参=list（只读查询）；dispose 缺 myAction 时由工具自身返回 ok:false，已由 hits.test.mjs 覆盖。
   // ★P526：采用——空参=list（只读查询）；add 缺件时由工具自身返回 ok:false，已由 adopt.test.mjs 覆盖。
   const QUERY_TOOLS = ['mpm_flywheel_state', 'mpm_rhythm', 'mpm_unknown', 'mpm_hit', 'mpm_adopt',
+    // ★P642：回流事件——空参 = list（只读查询）；open/close 的负控由 reentry.test.mjs 覆盖
+    'mpm_reentry',
     'mpm_weights',
     'mpm_index',
     'mpm_rank_eval',

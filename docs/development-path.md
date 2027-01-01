@@ -84,6 +84,8 @@ From P635-M519. The bottleneck is not stock but the **S→C evidence chain**: no
 
 **Until it is known whether re-entry exists, the engine is not changed, no field is added, no part is borrowed.** The first step rebuilds re-entry events from the existing ledger offline, as a read-only audit.
 
+**Recorded run (2027-01-01)**: the read-only audit over the existing ledger found `adopts` 19 with `t/m/a/c` filled but `o` empty; `trials` 13 with an exogenous `o` but no `t` and no `c`; `hits` 118 with `t/m/a` but no `c/o`. No legacy record had all of `t/m/a/c/o`; this falls into the third row of the table above. The branch has been implemented as `mpm_reentry` (P642): `mpm_adopt` automatically opens one re-entry event, `o` can only be closed by an exogenous source, and `audit` rebuilds the legacy gaps read-only.
+
 - Sources: `adopts` (`forWhat` / `withoutIt` / `at`), `hits` (hit and `myAction`), `trials` (`ctx` / `arm` / `outcome`), `revisions`, S/D entries in `problems[].history`, and the post-execute lesson to next-action records.
 - Each candidate is filled as `t / m / a / c / o`; `t` must point to a specific deposit or principal entry, `a` to a specific action, `c` must say what would have happened without it, and `o` takes an external outcome where available.
 - Output: a read-only report (counts plus complete cases).

@@ -84,6 +84,8 @@ node -e "const s=require('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel
 
 **在知道自己有没有回流之前，不改引擎、不加字段、不借零件。** 第一步用现有账本离线重建回流事件，是一份只读审计。
 
+**执行记录（2027-01-01）**：对存量账本做完只读审计——`adopts` 19 条 `t/m/a/c` 齐全但 `o` 全空；`trials` 13 条有外生 `o` 但无 `t`、无 `c`；`hits` 118 条有 `t/m/a` 但无 `c/o`。历史账本里没有一条完整 `t/m/a/c/o`，落入上表第三行。已按该分支实现 `mpm_reentry`（P642）：`mpm_adopt` 自动开一条回流事件，`o` 只能由外生来源关闭，`audit` 只读重建历史断点。
+
 - 数据源：`adopts`（`forWhat` / `withoutIt` / `at`）、`hits`（命中与 `myAction`）、`trials`（`ctx` / `arm` / `outcome`）、`revisions`、`problems[].history` 中 S/D 条目、post-execute 教训到下一动作的记录。
 - 对每条候选填 `t / m / a / c / o`；`t` 必须能定位到具体沉积或委托条目，`a` 必须能定位到具体动作，`c` 必须写出「没有它会怎样」，`o` 优先取外生结果。
 - 产出：一份只读报告（计数 + 完整案例）。

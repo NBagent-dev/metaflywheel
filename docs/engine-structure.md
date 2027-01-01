@@ -12,12 +12,12 @@
 
 ## `apply(ctx)` 的装配顺序
 
-1. 建立内存 `state`（`seq`、`problems`、`sediments`、`patrol`、`measure`、`constitution`、`valence`、`narrations`、`trials`、`policy`、`dissents`、`revisions` 及恢复字段）。
+1. 建立内存 `state`（`seq`、`problems`、`sediments`、`patrol`、`measure`、`constitution`、`valence`、`narrations`、`trials`、`reentries`、`policy`、`dissents`、`revisions` 及恢复字段）。
 2. 取宿主服务 `fs`、`sandboxPolicy`；在状态机之前先声明 `root`、`adopted`、`perception`、`lastActive`（恢复代码依赖它们，声明顺序曾是静默失效的根因）。
 3. `makeStateMachine(...)`：返回 `ensureLoaded`、`persist`、`adoptRoot`、`remapForeignSediments`、`norm`，并解析初始沉积根。状态以原子方式写盘，保留上一版 `.bak`；`persist()` 先 `ensureLoaded()`，写入带宿主 fs 的版本守卫（`replaceIfVersion` / `createIfAbsent`，P625），过期写返回 `conflict` 而不覆盖。
 4. 宿主闭包工具：`newProblem`、`touch`、`citeSediments`（沉积引用自动计数）、`gainOf`（增益 A_k）、`snapshot`（按 `snapRev` 记忆化）。
 5. 边界守卫：`toolsSvc.guard(makeBoundaryGuard(...))`，账外调用达到 `BLOCK_THRESHOLD = 12` 时硬阻断，自 6 起在快照中警告；`tools` 服务缺失时降级为仅快照警告。
-6. `makeTools(deps)` 构建 25 个 `mpm_*` 工具并逐个 `ctx.tools.register`；处理器由依赖注入拿到宿主闭包。
+6. `makeTools(deps)` 构建 26 个 `mpm_*` 工具并逐个 `ctx.tools.register`；处理器由依赖注入拿到宿主闭包。
 7. `ctx.provide('mpmFlywheel', { snapshot })`：可选客户端视图的动态只读数据面。
 8. 运行期自陈：`discoverEngineFiles(...)` 发现引擎文件清单，`makeRunStamp` 记录启动时刻，`evaluateRunStamp` 检测「陈旧运行」并打印告警。
 9. 系统提示两段：`systemPrompt.section('mpm:methodology', order 150)` 为静态协议；`systemPrompt.context('mpm:self', order 151)` 每次装配实时渲染动态自我快照。
@@ -26,7 +26,7 @@
 12. 钩子 `ctx.on('tools/post-execute')`：`failureToAction` 分类失败 → `triggers.json` 查教训 → `chooseLessonArm` 选渲染臂（`lesson-full` / `lesson-compact`）→ `renderTrigger` 注入结果；同一调用链上由 `recordToolOutcome` 自动开/关试次；整段 fail-open。
 13. `makePatrol(...)` + `attachEventFaces(...)`：20 分钟巡检（陈旧题、陈旧沉积、增益、落盘）、`tools/result` 计代谢代价与漂移检测、`inbox` / `agent/created` 感知、巡检定时器调度。
 
-## 模块清单（38 个 `.mjs`）
+## 模块清单（39 个 `.mjs`）
 
 `engine/modules/` 下另有若干 `*.bak*` 历史备份，不被任何模块 import，不计入结构。
 
@@ -34,11 +34,11 @@
 
 | 模块 | 行数 | 职责 |
 |---|---:|---|
-| `state.mjs` | 514 | 状态生命周期：`persist`（版本守卫与冲突拒绝）、`ensureLoaded`、沉积根解析与迁移、旧字段回填（含 settled 迁移） |
+| `state.mjs` | 518 | 状态生命周期：`persist`（版本守卫与冲突拒绝）、`ensureLoaded`、沉积根解析与迁移、旧字段回填（含 settled 迁移）、`reentries` 归并 |
 | `core.mjs` | 90 | 纯逻辑：`buildSnapshot`、`directiveText`、`fmtProblem` |
 | `util.mjs` | 44 | 常量与纯工具：阶段名、`phiOf`、`bigrams`、`revisionOf`、`relAgo` |
-| `tools.mjs` | 1624 | `makeTools(deps)`：`mkTool` 工厂 + 25 个 `mpm_*` 工具处理器与参数校验 |
-| `i18n.mjs` | 887 | 输出层语言切换：工具名与参数的英文词条；认知遗体不翻译 |
+| `tools.mjs` | 1714 | `makeTools(deps)`：`mkTool` 工厂 + 26 个 `mpm_*` 工具处理器（含 `mpm_reentry`）与参数校验 |
+| `i18n.mjs` | 897 | 输出层语言切换：工具名与参数的英文词条；认知遗体不翻译 |
 | `events.mjs` | 195 | 事件面：`tools/result` 监听、`inbox` 与会话启动感知（`agent/created`）、巡检定时器调度 |
 | `events-log.mjs` | 110 | 事件日志：增量、可回放的 `events.jsonl` |
 
@@ -81,6 +81,7 @@
 | `dissent.mjs` | 154 | 异议账：代理对用户的有根据的反对（未回应 / 已关闭） |
 | `revisions.mjs` | 112 | 修订账：双方立场的旧→新留痕 |
 | `adopt.mjs` | 119 | 采用账：动手前检索并真的采用沉积，必填 `forWhat` 与反事实 `withoutIt` |
+| `reentry.mjs` | 165 | 回流事件账本：`t/m/a/c/o` 的第一等记录；外生来源关闭；只读审计历史字段断点 |
 | `promise.mjs` | 257 | 承诺-履行求值：`awakenWhen` 的 `after:/cites:/epsilon:/exists:/user:reply` 可机械求值 |
 | `unforeseen.mjs` | 82 | 意外与类型账（`.mpm/unforeseen.json`） |
 

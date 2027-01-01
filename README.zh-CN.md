@@ -100,6 +100,7 @@ node --test        # 或：npm test
 | 异议 | 助手有根据的反对（立场、依据、替代方案、什么能改变想法），由使用者裁决为接受、覆盖、妥协或撤回 | `mpm_dissent` |
 | 修订 | 双方立场旧→新及触发它的话或事；委托人条目被覆盖与策略臂晋升会自动记入 | `mpm_revision` |
 | 采用 | 一条沉积在决定之前真的被用过；必填用途与反事实 `withoutIt`，回环率只数它 | `mpm_adopt` |
+| 回流事件 | 哪条旧思考 `t`、哪个时刻 `m`、进入哪个动作 `a`、没有它会怎样 `c`、外生结果 `o`；结果只能由使用者、验收器、工具或复发关闭，自报不算 | `mpm_reentry` |
 | 承诺 | 可由机器求值的 `awakenWhen` 条件（`after:`、`cites:`、`epsilon:`、`exists:`、`user:reply`）；求值不了的只能算愿望，永不自动叫醒 | 巡检，`engine/modules/promise.mjs` |
 
 这些都不会默默覆盖使用者。委托人条目产生的是提示或请求复核，不是拒绝。一条看起来过时的立场可以被显式质疑，而质疑会被记录，而不是被默默服从或默默违反。完整说明见 [docs/co-evolution.zh-CN.md](docs/co-evolution.zh-CN.md)。

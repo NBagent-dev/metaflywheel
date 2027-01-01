@@ -70,6 +70,7 @@ DSH 宿主
 | `promise.mjs` | **承诺-履行**：`awakenWhen` 从"只写"变成"可机械求值、到期叫醒" |
 | `valence.mjs` | **效价账本** R(t)：提示级强化数据源 |
 | `adopt.mjs` | **采用**：动手前真的用了某条沉积（含反事实） |
+| `reentry.mjs` | **回流事件**：`t`（哪条旧思考）/`m`（时刻）/`a`（动作）/`c`（反事实）/`o`（外生结果）的第一等记录；`open` 三件必填，`close` 只收外生来源；`audit` 只读重建历史断点 |
 | `unforeseen.mjs` | **类型账**：数量无信息，类型分布有信息 |
 
 ### 3.3 呈现（"怎么让它被看见"
@@ -119,6 +120,7 @@ hits           [Hit]
 unknowns       [Unknown]
 promises       [Promise]        （在 problems 内以 awakenWhen 表达）
 adopts         [Adopt]
+reentries      [Reentry]        回流事件：t/m/a/c/o（外生结果只能外部来源关闭）
 valence        { events: [] }   R(t) 的事件源
 measure        { samples: [ {at, active, staleN, ak, s} ] }   最多 48 个
 constitution   { autonomy, grantedAt, log, lastFireAt, pending }

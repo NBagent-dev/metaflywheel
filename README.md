@@ -100,6 +100,7 @@ The record is not only about the assistant. Some entries describe the other side
 | Dissent | a grounded objection from the agent (stance, grounds, alternative, falsifier) with a user decision: accepted, overridden, compromised or withdrawn | `mpm_dissent` |
 | Revision | old and new positions on both sides with the trigger; a principal override and an arm promotion are written here automatically | `mpm_revision` |
 | Adoption | a deposit was actually used before a decision changed; the use and the counterfactual `withoutIt` are required, and only adoptions count for the loop rate | `mpm_adopt` |
+| Re-entry | the past thought `t`, the moment `m`, the action `a`, the counterfactual `c`, and an exogenous outcome `o`; the outcome can only be closed by user, verifier, tool or recurrence - self-report is rejected | `mpm_reentry` |
 | Promise | an `awakenWhen` condition that can be evaluated by machine (`after:`, `cites:`, `epsilon:`, `exists:`, `user:reply`); a wish that cannot be evaluated never wakes the system | patrol, `engine/modules/promise.mjs` |
 
 None of these silently overrides the user. A principal entry produces a hint or an ask, not a deny. A belief that looks obsolete can be challenged, and the challenge is recorded rather than obeyed. The full description is in [docs/co-evolution.md](docs/co-evolution.md).

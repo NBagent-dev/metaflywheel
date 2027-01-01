@@ -689,6 +689,7 @@ export const TOOL_EN = {
   'mpm_micro': 'Lightweight channel: the whole lifecycle G-F-S-C in one call for small interactions. Deposit only if there is reuse value.',
   'mpm_hit': 'Read and settle hits: what was surfaced before acting, how I handled it. dispose requires myAction; stillOpen marks a promise with a re-check date; direction marks something that is a direction, not a debt.',
   'mpm_adopt': 'Record real adoption BEFORE acting: which sediment changed what I did, and what I would have done without it. Post-hoc links never count.',
+  'mpm_reentry': 'MPM re-entry event (P642): make "which old thought t / which moment m / which action a / what would have happened without it c / the exogenous outcome o" an auditable record. action=open registers an event (t/a/c required; m=now); action=close accepts only an exogenous source (user|verifier|tool|recurrence) and a binary value 0|1 - self-report is not an outcome, and a closed event cannot be reopened or re-scored; action=list (default) shows events and counts; action=audit rebuilds, read-only, the field coverage of legacy adopts/hits/trials and of reentries and names the broken link. Discipline: a successful mpm_adopt automatically opens one re-entry (ref = adopt id) - do not treat self-report as o.',
   'mpm_principal': 'Record the principal\'s own way of thinking (his words, the object it constrains, the occasion). Only after he explicitly confirms.',
   'mpm_unknown': 'Unverified list: things I marked as "not verified", each with a retirement condition. Resolving requires evidence, not a feeling.',
   'mpm_weights': 'Show or adjust agenda weights, printing each source\'s contribution as a share and warning above 60% for a single source.',
@@ -751,6 +752,15 @@ export const TOOL_PARAM_EN = {
   'mpm_adopt.sedimentId': 'Required for add: which sediment I adopted (e.g. P521-M438).',
   'mpm_adopt.forWhat': 'Required for add: which decision or output it was used for.',
   'mpm_adopt.withoutIt': 'Required for add: what I would have done WITHOUT it. No counterfactual, no adoption.',
+  // mpm_reentry
+  'mpm_reentry.action': 'open (register) | close (with an exogenous outcome) | list (default) | audit (read-only coverage of legacy and native events)',
+  'mpm_reentry.id': 'close: the re-entry id returned by open.',
+  'mpm_reentry.t': 'open required: which old thought (sediment id / principal key / lesson).',
+  'mpm_reentry.a': 'open required: which action or decision it entered (must be locatable).',
+  'mpm_reentry.c': 'open required: the counterfactual - what would have happened without it.',
+  'mpm_reentry.value': 'close required: binary outcome 0 = did not take effect / 1 = took effect.',
+  'mpm_reentry.source': 'close required: exogenous source user|verifier|tool|recurrence (self-report is rejected).',
+  'mpm_reentry.note': 'close optional: evidence or remark.',
   // mpm_generate
   'mpm_generate.title': 'Short title of the problem.',
   'mpm_generate.observation': 'What anomaly or gap was observed, and why it is a problem.',

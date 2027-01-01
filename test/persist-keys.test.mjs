@@ -43,6 +43,9 @@ const EXPECTED_PERSISTED = ['seq', 'problems', 'sediments', 'lastRoot', 'patrol'
   // ★P526：**采用**（动手前检索并真的采用）。看守者：test/adopt.test.mjs（三件必填含反事实 /
   //   ★回环率只数 adopt 不数 links / 同(沉积,决定)只计一次 / 负控 / 归并 / 有界）。
   'adopts',
+  // ★P642：**回流事件**（t/m/a/c/o 的第一等记录）。看守者：test/reentry.test.mjs
+  //   （t/a/c 三件必填 / 外生来源白名单 / 二元值 / closed 不可重开 / 归并 closed 压 open / 有界 / 审计不改账本）。
+  'reentries',
   // ★P608 L3：**试次账本**（选择→外生结果）。看守者：test/trials.test.mjs（外生来源白名单 /
   //   二元分值 / closed 不可重开 / closed 压过 open / open 不计分 / 有界）。
   'trials',
