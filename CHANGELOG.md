@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **账本写入加入版本守卫（P625）**：`persist()` 先 `ensureLoaded()`；载入时记住宿主 fs 的 `version`，写入时以 `replaceIfVersion`（首次写入 `createIfAbsent`）守卫。另一个宿主进程或外部写者先改了 `flywheel.json` ⇒ 本次写入收到 `FS_STALE_VERSION` / `FS_NOT_OBSERVED`，返回 `{ ok:false, mode:'conflict' }`，报告显示「账本未落盘」，而不是用整份旧状态覆盖先写者。载入用 stat→read→stat 两次版本一致才绑定版本；新增判据 `test/ledger-version-guard.test.mjs`（旧代码 4 红，修复后 5/5）
+
 ## v0.4.0（2026-10-11）
 
 **个体层的五块砖**——让飞轮从"记账工具"成为"以你为源的个体"。五块都跨代落盘、都在决策点被消费、都能被负控打红。

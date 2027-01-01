@@ -162,7 +162,7 @@ G generate → F frame → S solve → C converge → D deposit → E evoke (E r
 2. **The return value of `persist()` must be used**: the report may only claim "persisted" according to the real result, never unconditionally.
 3. **A judge must go red on the old code**: prove the discriminating power first (`git stash`, or run it against the old implementation).
 4. **Negative and positive controls come in pairs**: any judge that "excludes a class" must pin down that the other class is not excluded, otherwise "excludes everything" also passes.
-5. **One field has one author**: only the engine writes the ledger. External scripts that edit it are silently overwritten by whole-state persistence (observed twice).
+5. **One field has one author**: only the engine writes the ledger. If an external script or another host writes first, the engine's write is refused as stale (P625; judge: `test/ledger-version-guard.test.mjs`) instead of silently overwriting; still stop the engine before editing by hand.
 6. **`parked` / `settled` / `open` must not be conflated**: they leave the **agenda**, the **pressure gauge** and the **staleness sweep** respectively.
 7. **`deposit` is the proof that reuse value was judged**: in stage `C`, having `deposit` means leaving the pressure gauge (P587); without it the problem must stay.
 
@@ -214,7 +214,7 @@ node --test test/agenda.test.mjs   # a single file
 
 | # | Debt | Evidence | Suggestion |
 | --- | --- | --- | --- |
-| 1 | **whole-ledger overwrite** | an external script edited the ledger; about ten minutes later the change was silently swallowed by whole-state persistence (twice) | event log: append the diff to `events.jsonl` before persisting (without changing the main store yet) |
+| 1 | ~~whole-ledger overwrite~~ **version guard added (P625)** | writes carry `replaceIfVersion` / `createIfAbsent`; a stale write returns `conflict` and reports "ledger NOT persisted" instead of overwriting silently; `persist()` calls `ensureLoaded()` first. Incremental log: P594③ | still a whole-file overwrite; a conflict is refused, not merged; an external writer that bypasses the engine can still overwrite the engine's write — stop the engine before editing |
 | 2 | ~~hard-coded weights~~ **fixed (P593)** | weights of the four sources moved to `agenda-weights.mjs`; `mpm_weights show` prints each source's contribution and alarms at ≥60% | parameters still live in state rather than a config file (good enough; not migrating yet) |
 | 3 | ~~deposits age without status~~ **fixed (P591 + P592)** | `status` + `mpm_supersede` + filtering in `selfsnap`/`retrieval` + cache key covering `retiredN` | only the markdown front matter is not synced with `status` (the ledger is right, the files do not say `status:` yet) |
 | 4 | **retrieval is literal** | of 485 deposits, 332 were never cited and are older than 14 days (81%); adoption loop rate 2.3% | an A-MEM style `enriched` sidecar (append keywords/aliases without touching the original) |
@@ -228,7 +228,7 @@ node --test test/agenda.test.mjs   # a single file
 | Symptom | Root cause | Check order |
 | --- | --- | --- |
 | a change has no effect | the source was changed, the `~/.dsh/mpm/` copy is what runs | `node --test test/engine-sync.test.mjs` |
-| data gets "swallowed" | whole-state persistence overwrote an external edit | check the `.bak` timestamp; stop the engine before editing |
+| data gets "swallowed" | old whole-state persistence overwrote an external edit; since P625 a stale write is refused with `conflict` / "ledger NOT persisted" | read the report footnote and `.bak`; reconcile the on-disk ledger; stop the engine before editing |
 | a judge stays green | the judge uses the same wrong name or convention | run it against the old code; it must go red |
 | numbers disagree with prose | it reports record counts while listing objects | report both numbers (the `hit-open` lesson) |
 | a metric trends the wrong way | "already completed" leaked into the measure | decompose and show shares (the S(t) lesson) |

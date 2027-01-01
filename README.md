@@ -56,6 +56,8 @@ At every prompt assembly the host receives two pieces from the engine: a fixed m
 
 Retrieval is event-triggered rather than self-triggered. The assistant does not decide to consult its memory; a failing tool, a missing path or a malformed ID causes the relevant record to be included in the same tool return. A pre-execute hook consults the recorded thinking of the user, the unverified list and the pre-action rules; a post-execute hook classifies a failed tool, injects the matching lesson and lets an automatic trial open or close on the next tool action. A twenty-minute patrol evaluates stale items, promises, the agenda and the valence ledger. The hooks are fail-open: a broken hook degrades, and does not block the host's tool chain.
 
+Ledger writes are versioned: the engine remembers the version it read and asks the host file service to replace the ledger only while that version still holds (a first write requires the file to be absent). If another host or an external writer wrote the ledger first, the engine's write is refused and reported as not persisted, instead of overwriting the first writer with whole-state data. Persisting also loads the on-disk ledger first, so an unloaded empty state is never written out. A conflict is not merged silently: once refused, the on-disk ledger has to be reconciled.
+
 ## The loop and its gates
 
 The problem lifecycle is `G` generate → `F` frame → `S` solve → `C` converge → `D` deposit → `E` evoke.

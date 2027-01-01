@@ -86,11 +86,26 @@ async function candidatesImpl(e) {
 }
 
 // ── readStateData ──────────────────────────────────────
+// ★P625：恢复时**同时取得这份内容对应的版本**（供写入时的 replaceIfVersion 守卫）。
+//   stat → read → stat：两次版本一致，才把 version 绑定到这份内容——否则"读到的旧内容"
+//   会被绑到"新版本"上，下一次写就是一次合法化的覆盖（TOCTOU）。不稳定时重试 3 次，仍不稳定返回 null。
 async function readStateDataImpl(e, r) {
   try {
     const target = await e.fsSvc.resolve(stateFile(r));
+    if (e.fsSvc && typeof e.fsSvc.stat === 'function') {
+      for (let i = 0; i < 3; i++) {
+        const before = await e.fsSvc.stat(target);
+        if (!before) return null;
+        const raw = await e.fsSvc.readText(target);
+        const after = await e.fsSvc.stat(target);
+        if (after && before.version === after.version && after.version) {
+          return raw ? { data: JSON.parse(raw), version: after.version, guard: true } : null;
+        }
+      }
+      return null;   // 读与版本对不上：宁可这次不采用，也不把内容绑到错误的版本上
+    }
     const raw = await e.fsSvc.readText(target);
-    return raw ? JSON.parse(raw) : null;
+    return raw ? { data: JSON.parse(raw), version: null, guard: false } : null;
   } catch (e) { return null; }
 }
 
@@ -138,14 +153,17 @@ async function restoreImpl(e) {
   const cands = await candidatesImpl(e);
   let best = null;
   for (let i = 0; i < cands.length; i++) {
-    const data = await readStateDataImpl(e, cands[i]);
-    if (!data) continue;
+    const obs = await readStateDataImpl(e, cands[i]);
+    if (!obs || !obs.data) continue;
+    const data = obs.data;
     const fr = freshness(data);
     if (fr < 0) continue;
-    if (!best || fr > best.fr) best = { root: cands[i], data, fr };
+    if (!best || fr > best.fr) best = { root: cands[i], data, fr, version: obs.version, guard: obs.guard };
   }
   if (best) {
     e.root.current = best.root;
+    // ★P625：把"我们看见的是哪一版"交给 persist——下次写入以这一版做 replaceIfVersion。
+    e.ledger = { path: norm(stateFile(best.root)), version: best.guard ? best.version : null, guard: !!best.guard };
     // ★P606（更正 P604）：这里只交**路径**给 i18n，不读内容。
     //   上一轮我在这里读了一次、写进模块级覆盖 —— 于是"写文件即生效"是假的：
     //   restore 只在加载/换根时跑，写完还是要重启。那正是我批评环境变量的同一个毛病。
@@ -379,12 +397,49 @@ async function persistImpl(e) {
   const json = JSON.stringify(plain, null, 2);
   try {
     const target = await e.fsSvc.resolve(stateFile(e.root.current));
-    // ① 原子写：由平台保证（FileSystem 契约："mutations are atomic"）
-    const out = await e.fsSvc.writeText(target, json);
+    // ★P625：版本守卫（CAS）。账本是整份覆盖写——若两个写者从同一版本出发，
+    //   后写者必须在写前被拒绝（FS_STALE_VERSION），否则先写者的改动会被无声吞掉。
+    //   · 已载入/已写过：带 replaceIfVersion(上次见到的版本) 或 createIfAbsent(确认不存在)。
+    //   · 从未载入：先 stat；文件不存在→createIfAbsent 建；文件已存在→拒绝（未载入不得覆盖）。
+    //   · 服务没有 stat（老桩/别的后端）→ 退回无条件写（与旧行为一致）。
+    const key = norm(stateFile(e.root.current));
+    let expected = null;
+    let guardMode = 'none';
+    if (e.fsSvc && typeof e.fsSvc.stat === 'function') {
+      let rec = (e.ledger && e.ledger.path === key) ? e.ledger : null;
+      if (!rec) {
+        let info;
+        try { info = await e.fsSvc.stat(target); } catch (statErr) {
+          return { ok: false, mode: 'conflict', reason: t('state.persist.unreadable') + ': ' + (statErr && statErr.message ? statErr.message : String(statErr)) };
+        }
+        if (info) return { ok: false, mode: 'conflict', reason: t('state.persist.unloaded') };
+        rec = { path: key, version: null, guard: true };
+      }
+      if (rec.guard) {
+        if (rec.version) { expected = { kind: 'replaceIfVersion', version: rec.version }; guardMode = 'replaceIfVersion'; }
+        else { expected = { kind: 'createIfAbsent' }; guardMode = 'createIfAbsent'; }
+      }
+    }
+    // ① 原子写：由平台保证（FileSystem 契约："mutations are atomic"）；带 expected 时由平台在
+    //    同一目标的串行锁内校验版本（dsh-fs-local：过期→FS_STALE_VERSION；并发创建→FS_NOT_OBSERVED）。
+    let out;
+    try {
+      out = expected ? await e.fsSvc.writeText(target, json, expected) : await e.fsSvc.writeText(target, json);
+    } catch (werr) {
+      if (werr && (werr.code === 'FS_STALE_VERSION' || werr.code === 'FS_NOT_OBSERVED')) {
+        console.error('[mpm][engine] 账本写入被拒（另一写者已先写）:', werr.code);
+        return { ok: false, mode: 'conflict', conflict: werr.code, reason: t('state.persist.conflict') };
+      }
+      throw werr;
+    }
     // ② 回读等价：服务把写后内容带了回来（null = 服务没提供，不是失败）
     const verify = (out && typeof out.after === 'string') ? (lf(out.after) === lf(json)) : null;
     if (verify === false) {
       return { ok: false, mode: 'failed', reason: t('state.persist.mismatch'), bytes: json.length };
+    }
+    // ★P625：记住写后版本，下一次写以它做 replaceIfVersion。服务没给 version → 此后不再带守卫。
+    if (e.fsSvc && typeof e.fsSvc.stat === 'function') {
+      e.ledger = (out && out.version) ? { path: key, version: out.version, guard: true } : { path: key, version: null, guard: false };
     }
     // ③ 备份上一版：用 out.before，单槽位固定名（服务无删除 API ⇒ 天然有界）
     let backup = t('state.backup.none');
@@ -420,7 +475,7 @@ async function persistImpl(e) {
     await writeHintImpl(e);
     // ★全函数**唯一的成功返回**：负控（_p327_persistcheck.mjs）靠注入它把出货代码降级成
     //   "成功也返回 undefined"。多一个成功出口就会让负控失效——已实测一次。
-    return { ok: true, target: (target && target.displayPath) ? target.displayPath : '(target)', mode: 'service-atomic', bytes: json.length, verify: verify, backup: backup, events: events, operation: out && out.operation };
+    return { ok: true, target: (target && target.displayPath) ? target.displayPath : '(target)', mode: 'service-atomic', bytes: json.length, verify: verify, backup: backup, events: events, operation: out && out.operation, guard: guardMode };
   } catch (e2) {
     const reason = e2 && e2.message ? e2.message : String(e2);
     console.error('[mpm][engine] 持久化失败:', reason);
@@ -539,6 +594,9 @@ export function makeStateMachine(e) {
     ensureLoaded,
     // P487①：落盘结论必须能被工具层读到——记进 diag，供工具报告尾注使用
     persist: async () => {
+      // ★P625：先载入再写。自动试次（post-execute）等路径可能早于首次工具调用就 persist；
+      //   旧实现会把"还没载入的空 state"整份覆盖到磁盘账本上。ensureLoaded 是幂等的。
+      try { await ensureLoaded(); } catch (eLoad) { /* 载入失败仍交给 persistImpl：有版本守卫会拒绝覆盖；无守卫时与旧行为一致 */ }
       const pr = await persistImpl(e);
       e.diag.lastPersist = pr;
       e.diag.persistCount = (e.diag.persistCount || 0) + 1;
