@@ -43,7 +43,7 @@ The test suite has no network, database or service dependency and runs on a clea
 
 The demo needs nothing but Node: it records a user correction in one "session", then blocks a later edit with that correction quoted back, and writes the event as a first-class re-entry record (`t/m/a/c/o`). The real ledger is not touched.
 
-This is a plugin, not a standalone application: it requires a host to run in. Mounting and deployment are described in [docs/install.md](docs/install.md). To install the published release into a DSH profile: `dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0` — the first use initializes a new profile and the command adds `metaflywheel` to its `dsh.profile.bundles` list; `dsh --profile <name> --dump-config` then shows the `mpm-flywheel` row. Measured on 2027-01-01 in an isolated `DSH_HOME` with DSH 0.4.0-rc.2 and pnpm 11.5.0; installation and config composition only, not a live host session.
+This is a plugin, not a standalone application: it requires a host to run in. Mounting and deployment are described in [docs/install.md](docs/install.md). To install the published release into a DSH profile: `dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0` — the first use initializes a new profile and the command adds `metaflywheel` to its `dsh.profile.bundles` list; `dsh --profile <name> --dump-config` then shows the `mpm-flywheel` row. Measured on 2027-01-01 in an isolated `DSH_HOME` with the `dsh` CLI 0.2.0-rc.2 and pnpm 11.5.0; installation and config composition only, not a live host session.
 
 ## How it works
 

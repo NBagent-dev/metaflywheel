@@ -43,7 +43,7 @@ npm run demo       # 三分钟的内存演示（不需要 DSH、不需要网络�
 
 演示只需要 Node：它先在一个「会话」里记下用户的纠正，再让后一个「会话」的修改动作被拦下并把原话引回来，同时把这件事写成一条一级回流事件（`t/m/a/c/o`）。真实账本不会被读写。
 
-这是一个插件，不是独立应用：需要一个宿主才能运行。挂载与部署见 [docs/install.zh-CN.md](docs/install.zh-CN.md)。要把已发布的版本安装进 DSH profile：`dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0`——首次使用会自动初始化新的 profile，并把 `metaflywheel` 加进它的 `dsh.profile.bundles` 列表；`dsh --profile <name> --dump-config` 会显示 `mpm-flywheel` 行。2027-01-01 在隔离的 `DSH_HOME` 中用 DSH 0.4.0-rc.2 与 pnpm 11.5.0 实测；只验证安装与配置组合，不包含真实宿主会话。
+这是一个插件，不是独立应用：需要一个宿主才能运行。挂载与部署见 [docs/install.zh-CN.md](docs/install.zh-CN.md)。要把已发布的版本安装进 DSH profile：`dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0`——首次使用会自动初始化新的 profile，并把 `metaflywheel` 加进它的 `dsh.profile.bundles` 列表；`dsh --profile <name> --dump-config` 会显示 `mpm-flywheel` 行。2027-01-01 在隔离的 `DSH_HOME` 中用 `dsh` CLI 0.2.0-rc.2 与 pnpm 11.5.0 实测；只验证安装与配置组合，不包含真实宿主会话。
 
 ## 工作原理
 

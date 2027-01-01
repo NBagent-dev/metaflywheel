@@ -84,7 +84,7 @@
 > - 安装：`npx --yes -p @deepseek-ai/dsh dsh plugin --profile web add github:NBagent-dev/metaflywheel`
 > - 更新：重跑同一条 `add`（GitHub 源；本插件未发布到 npm，registry 为 404；不写不带 spec 的 add/update）
 > - 锁版本：`github:NBagent-dev/metaflywheel#v0.5.0`
-> - 实测（2027-01-01；隔离 DSH_HOME；DSH 0.4.0-rc.2；pnpm 11.5.0）：装进全新 profile 退出 0，
+> - 实测（2027-01-01；隔离 DSH_HOME；`dsh` CLI 0.2.0-rc.2；pnpm 11.5.0）：装进全新 profile 退出 0，
 >   `dsh.profile.bundles` 为 `@deepseek-ai/dsh-base`、`metaflywheel`，`dsh --profile <name> --dump-config`
 >   退出 0 并含 `# == metaflywheel` 段（`id: mpm-flywheel`、`name: metaflywheel`）。**未在真实宿主会话中加载验证**；
 >   pnpm 会打印 peer-dependency 警告但不影响退出码。

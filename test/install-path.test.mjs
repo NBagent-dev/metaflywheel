@@ -32,7 +32,7 @@ test('② the install docs carry the measured bundle commands, the date and the 
     assert.ok(text.includes('dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0'), name + ' must give the pinned install spec');
     assert.ok(text.includes('dsh --profile <name> --dump-config'), name + ' must give the config check');
     assert.ok(text.includes('mpm-flywheel'), name + ' must name the composed row');
-    assert.ok(text.includes('0.4.0-rc.2'), name + ' must state the DSH version measured');
+    assert.ok(text.includes('0.2.0-rc.2'), name + ' must state the dsh CLI version measured');
     assert.ok(text.includes('2027-01-01'), name + ' must state the measurement date');
   }
   assert.ok(/isolated `DSH_HOME`|隔离的 `DSH_HOME`/.test(EN_INSTALL + ZH_INSTALL), 'the measurement must name the isolated DSH_HOME');

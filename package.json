@@ -20,6 +20,8 @@
     "install/",
     "README.md",
     "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CONTRIBUTING.zh-CN.md",
     "LICENSE"
   ],
   "dsh": {
@@ -33,7 +35,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "demo": "node examples/quickstart.mjs"
+    "demo": "node examples/quickstart.mjs",
+    "smoke:install": "node tools/install-smoke.mjs"
   },
   "repository": {
     "type": "git",

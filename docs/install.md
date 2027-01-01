@@ -8,7 +8,7 @@ MetaFlywheel is a host plugin for [DSH (DeepSeek Harness)](https://github.com/de
 
 | Required | Notes |
 | --- | --- |
-| A DSH host | the `dsh` command must be available. The bundle install and config composition below were verified on `0.4.0-rc.2` (2027-01-01); other versions may differ in the tool contract, see Troubleshooting |
+| A DSH host | the `dsh` command must be available. The bundle install and config composition below were verified with the `dsh` CLI `0.2.0-rc.2` (2027-01-01); the running `file://` host reports `0.4.0-rc.2`. Other versions may differ in the tool contract, see Troubleshooting |
 | Node.js 18+ | used only to run the test suite; the engine runs inside the host process |
 | A writable `~/.dsh/mpm/` | where the composition-line patch file lives |
 
@@ -66,7 +66,7 @@ After the restart, the **runtime line** appears in the assembled prompt:
 
 The repository is also a self-describing DSH bundle (since v0.1.1). `package.json` declares `"dsh": { "bundle": { "patch": "./cordis.patch.yml" } }`, exports `./cordis.patch.yml` and `./package.json`, and `cordis.patch.yml` inserts the `mpm-flywheel` row whose `name` is the package name `metaflywheel`. A host composing bundles resolves that name through the package main `engine/host.js` — the same module loaded by a `file://` mount. The same package therefore supports both forms.
 
-The host's plugin manager installs the package into a profile and forwards the remaining arguments to pnpm in that profile directory. The following was measured against the public repository on 2027-01-01, in an isolated `DSH_HOME` (a temporary directory; the author's own profile was not touched), with DSH `0.4.0-rc.2` and pnpm `11.5.0`:
+The host's plugin manager installs the package into a profile and forwards the remaining arguments to pnpm in that profile directory. The following was measured against the public repository on 2027-01-01, in an isolated `DSH_HOME` (a temporary directory; the author's own profile was not touched), with the `dsh` CLI `0.2.0-rc.2` and pnpm `11.5.0`:
 
 ```bash
 dsh plugin --profile <name> add github:NBagent-dev/metaflywheel#v0.5.0
@@ -81,6 +81,8 @@ dsh --profile <name> --dump-config
 Omitting `#v0.5.0` installs from the default branch; at the time of measurement that installed the same package version `0.5.0` plus the commits that follow the tag.
 
 These commands verify installation and config composition only: they do not start a host session or exercise a model. Confirm that the package name is present in the profile manifest's ordered `dsh.profile.bundles` list, then restart the host. The `file://` method above remains supported and is useful when the host plugin manager is not available.
+
+Before a release, `npm run smoke:install` runs this path automatically: it packs the checkout with `npm pack`, installs the tarball into a fresh profile in a throwaway `DSH_HOME`, checks the profile's bundle list and the `--dump-config` output, then removes the plugin and deletes the temporary home. The user's own DSH profile is not touched. Pass `--spec github:NBagent-dev/metaflywheel#v0.5.0` to check the published tag instead of the working tree, or `--keep` to inspect the temporary home. The tool needs the `dsh` CLI; when it is unavailable it prints `skip` and exits 0.
 
 The profile manifest is the profile's own `package.json`: the bundle list lives at `dsh.profile.bundles` in that file. The profile overlay `cordis.patch.yml` must be a top-level YAML array; write an empty overlay as `[]`, because a file containing only comments parses as null and is rejected by the host. To inspect the composed tree without starting the host, run `dsh --profile <name> --dump-config` and check for the `mpm-flywheel` row. On Windows, if the `dsh.ps1` shim is blocked by the PowerShell execution policy, call `dsh.cmd`; a local package can be linked into a test profile with a directory junction (`New-Item -ItemType Junction`).
 
