@@ -110,13 +110,15 @@ npm run demo       # 三分钟的内存演示（不需要 DSH、不需要网络�
 
 ## 可自行核对的证据
 
-仓库内置三层检查，每一层都能发现上一层看不到的问题。判据都是普通的 Node 文件，不依赖网络、数据库或服务；CI 在每次 push 与 pull request 时，于 Node 20 和 Node 22 上运行 bundle 契约检查与完整的 `node --test` 套件。
+仓库内置三层检查，每一层都能发现上一层看不到的问题。判据都是普通的 Node 文件，不依赖网络、数据库或服务。仓库定义了一个 GitHub Actions 工作流（`.github/workflows/ci.yml`），在每次 push 与 pull request 时于 Node 20 和 Node 22 上运行 bundle 契约检查与完整的 `node --test` 套件；但「工作流文件存在」与「工作流真的跑过」是两件事。把 CI 算作守门之前，先看仓库的 Actions 页或工作流运行 API（`GET /repos/NBagent-dev/metaflywheel/actions/runs`）：2027-01-01 那天该 API 报告此仓库没有任何工作流运行，因此下面第三层在出现运行记录之前，依赖在本地干净克隆里运行这套测试。
 
 | 层 | 检查器 | 触发时机 |
 | --- | --- | --- |
 | 文档与文件系统一致 | `test/audit-consistency.mjs` 与文档判据 | 每次 `node --test` |
 | 文件系统与仓库一致 | `tools/pre-commit` | 每次 `git commit` |
-| 仓库与干净克隆一致 | CI 在干净克隆上运行 `node --test` | 每次 push |
+| 仓库与干净克隆一致 | 在干净克隆上运行 `node --test`；`.github/workflows/ci.yml` 为 Node 20 与 Node 22 定义了同一检查 | 本地随时；Actions 出现运行记录后每次 push |
+
+CI 是一个需要回执的主张。把它算作守门之前，先看 Actions 页或工作流运行 API。若 push 之后没有产生运行记录，检查仓库是否启用 Actions，并确认账号邮箱已经验证；该工作流也接受手动 `workflow_dispatch`，可以在 Actions 页直接触发第一次运行，不必再提交一次。仓库里有工作流文件，不等于工作流跑过。
 
 本仓库特有的主张也可以在不信任作者的前提下核对：提交信息写明它服务于哪个问题（例如 `P618`）；一个收敛的问题有一条或多条沉积；每条沉积是引擎在运行时写下的文件，包含时间戳、它当时解决的问题，以及后来收到的更正。
 

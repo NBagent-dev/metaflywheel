@@ -21,7 +21,7 @@ git clone <this-repo> && cd metaflywheel
 node --test
 ```
 
-Expect all tests to pass. **The number of tests is not written here** — hand-written numbers go stale; use the local output and CI.
+Expect all tests to pass. **The number of tests is not written here** — hand-written numbers go stale; use the local output. A CI workflow is defined in `.github/workflows/ci.yml`; whether it has run is shown on the repository's Actions page.
 
 The reason to do this first: confirm the code runs on the target machine before mounting it. If this step fails, every later step rests on a false premise.
 

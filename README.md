@@ -110,13 +110,15 @@ None of these silently overrides the user. A principal entry produces a hint or 
 
 ## What can be verified
 
-Three checking layers are in place, each able to detect what the previous layer cannot. The judges are plain Node files with no network, database or service dependency; CI runs the bundle-contract checks and the full `node --test` suite on Node 20 and Node 22 for every push and pull request.
+Three checking layers are in place, each able to detect what the previous layer cannot. The judges are plain Node files with no network, database or service dependency. A GitHub Actions workflow (`.github/workflows/ci.yml`) is defined to run the bundle-contract checks and the full `node --test` suite on Node 20 and Node 22 for every push and pull request; whether that workflow has actually run is a separate fact from whether the file exists. Before counting CI as a guard, check the repository's Actions page or the workflow-runs API (`GET /repos/NBagent-dev/metaflywheel/actions/runs`): on 2027-01-01 that API reported no workflow runs for this repository, so the third layer below rests on running the suite in a clean local clone until a run is recorded.
 
 | Layer | Checker | Trigger |
 | --- | --- | --- |
 | Documentation agrees with the filesystem | `test/audit-consistency.mjs` and the documentation judges | every `node --test` |
 | The filesystem agrees with the repository | `tools/pre-commit` | every `git commit` |
-| The repository agrees with a fresh checkout | CI runs `node --test` on a clean clone | every push |
+| The repository agrees with a fresh checkout | `node --test` on a clean clone; `.github/workflows/ci.yml` defines the same check for Node 20 and Node 22 | locally at any time; every push once Actions runs are recorded |
+
+CI is a claim with a receipt. Check the Actions tab or the workflow-runs API before treating it as a guard. If pushes do not produce runs, enable Actions for the repository and verify the account's email; the workflow also accepts a manual `workflow_dispatch`, so the first run can be started from the Actions tab without another commit. A workflow file in the repository is not evidence that a workflow ran.
 
 The claim specific to this repository is also checkable without trusting the author. Commit messages name the problem they serve (for example `P618`); a converged problem has one or more deposits; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later.
 
