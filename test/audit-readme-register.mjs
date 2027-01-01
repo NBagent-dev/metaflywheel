@@ -2,8 +2,10 @@
 // ★ 为什么要有这个：用户说"读起来非常别扭" —— 而那是【形式】问题，
 //   而我此前只改过内容。形式可量，而量了才知道该改什么。
 import fs from 'node:fs';
+import path from 'node:path';
+import { REPO } from '../tools/ledger-locator.mjs';
 
-const P = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/README.md';
+const P = path.join(REPO, 'README.md');
 const t = fs.readFileSync(P, 'utf8');
 const lines = t.split('\n');
 const body = lines.filter(l => !/^\s*(```|#)/.test(l) && l.trim());

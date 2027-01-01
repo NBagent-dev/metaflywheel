@@ -18,11 +18,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
 const SRC_URL = new URL('../engine/modules/state.mjs', import.meta.url);
 const SRC = fs.readFileSync(SRC_URL, 'utf8');
-/** 本机真账本（存在就对照；不存在则跳过——判据要能在任何机器上跑）。 */
-const LEDGER = process.env.MPM_LEDGER || 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
+/** 本机真账本（MPM_LEDGER，或从 cwd 向上找 .mpm/flywheel.json；找不到就显式跳过）。 */
+const LEDGER = findLedger();
 
 /** 落盘 schema（顶层字段）。新增字段时必须同步登记，否则第二条用例会红。 */
 const EXPECTED_PERSISTED = ['seq', 'problems', 'sediments', 'lastRoot', 'patrol', 'measure', 'constitution', 'valence', 'rhythm', 'narrations',
@@ -122,8 +123,8 @@ test('★schema 与**实现**必须一致（这是本判据的真正口径）', 
   assert.deepEqual(notWritten, [], '登记了但 persistImpl 不写（schema 与实现对不上）：' + notWritten.join('、'));
 });
 
-test('若本机有真账本：未登记的顶层键必须报错；缺键只作提示（实例可能仍是旧代码）', () => {
-  if (!fs.existsSync(LEDGER)) return;                  // 其他机器/CI：跳过
+test('若本机有真账本：未登记的顶层键必须报错；缺键只作提示（实例可能仍是旧代码）', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('persist-keys'));   // P648: explicit skip, never a silent pass
   const keys = Object.keys(JSON.parse(fs.readFileSync(LEDGER, 'utf8')));
   const unregistered = keys.filter(function (k) { return EXPECTED_PERSISTED.indexOf(k) < 0; });
   assert.deepEqual(unregistered, [], '账本里有未登记的顶层字段（请加入 EXPECTED_PERSISTED，否则它的恢复无人看守）：' + unregistered.join('、'));

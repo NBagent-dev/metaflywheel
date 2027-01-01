@@ -9,7 +9,8 @@
 // 所以问题是：issue 的修法会不会让 defineTool 直接抛错？
 // 这个脚本用【真实的 dsh-tools】跑三种写法，看哪种能活着输出标准 schema。
 
-const TOOLS = 'C:/Users/Administrator/AppData/Roaming/npm/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js';
+const TOOLS = process.env.DSH_TOOLS_PATH
+  || ((process.env.APPDATA || '') + '/npm/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-tools/lib/index.js');
 
 let mod;
 try {

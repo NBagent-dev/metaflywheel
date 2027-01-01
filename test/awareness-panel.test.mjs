@@ -11,12 +11,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { awarenessPanel, renderPanel, ITEMS } from '../engine/modules/awareness.mjs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const ROOT = 'C:/Users/Administrator/Desktop/daima/XIN';
-const realLedger = () => JSON.parse(fs.readFileSync(ROOT + '/.mpm/flywheel.json', 'utf8'));
+const LEDGER = findLedger();
+const realLedger = () => JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const DAY = 86400000;
 
-test('① 真实账本上七项全部算得出来，且每项都有出处', () => {
+test('① 真实账本上七项全部算得出来，且每项都有出处', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const p = awarenessPanel(realLedger());
   assert.equal(p.items.length, 7, '★七项，不多不少（不许靠加项数显得更接近意识）');
   for (const i of p.items) {
@@ -28,7 +30,8 @@ test('① 真实账本上七项全部算得出来，且每项都有出处', () =
   assert.equal(ids, 'A1,A2,A3,A4,A5,A6,A7');
 });
 
-test('② 退化能被选中：清空 adopts ⇒ A1 进 degraded（不是静默）', () => {
+test('② 退化能被选中：清空 adopts ⇒ A1 进 degraded（不是静默）', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const base = realLedger();
   assert.ok((base.adopts || []).length > 0, '前提：真实账本里 adopt 非空');
   const baseline = { A1: (base.adopts || []).length };
@@ -38,7 +41,8 @@ test('② 退化能被选中：清空 adopts ⇒ A1 进 degraded（不是静默�
   assert.ok(p.degraded.includes('A1'), '★ A1 必须进 degraded —— 否则这个面板不会红，它就是装饰');
 });
 
-test('③ 静止能被选中：narrations 超过阈值 ⇒ A7 进 stale（用真实数据，不注入）', () => {
+test('③ 静止能被选中：narrations 超过阈值 ⇒ A7 进 stale（用真实数据，不注入）', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const base = realLedger();
   const narr = base.narrations || [];
   assert.ok(narr.length > 0, '前提：真实账本里有 narrations');
@@ -51,7 +55,8 @@ test('③ 静止能被选中：narrations 超过阈值 ⇒ A7 进 stale（用真
   assert.ok(!p2.stale.includes('A7'), '★ 负控：未超阈值时不许报 stale（否则判据恒真）');
 });
 
-test('④ 缺口 ≠ 退化：A6（无字段）必须在 gaps，绝不在 degraded', () => {
+test('④ 缺口 ≠ 退化：A6（无字段）必须在 gaps，绝不在 degraded', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const p = awarenessPanel(realLedger(), { baseline: { A1: 1, A2: 1, A3: 1, A4: 1, A7: 1 } });
   const a6 = p.items.find(i => i.id === 'A6');
   assert.equal(a6.value, false, 'A6 的值是 false —— 当前最诚实的天花板（P521：停在 L2）');
@@ -60,7 +65,8 @@ test('④ 缺口 ≠ 退化：A6（无字段）必须在 gaps，绝不在 degrad
   assert.ok(!p.degraded.includes('A6'), '★★ A6 绝不许进 degraded —— 缺口不是退化（P544 的分级）');
 });
 
-test('⑤ A5 故意不可量化：value 必须是 null，且进 gaps 不进 degraded', () => {
+test('⑤ A5 故意不可量化：value 必须是 null，且进 gaps 不进 degraded', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const p = awarenessPanel(realLedger());
   const a5 = p.items.find(i => i.id === 'A5');
   assert.equal(a5.value, null, '★ "会在错误后纠正"没有独立数据源 ⇒ 诚实地 null，不编数');
@@ -68,7 +74,8 @@ test('⑤ A5 故意不可量化：value 必须是 null，且进 gaps 不进 degr
   assert.ok(p.gaps.includes('A5'), '★ 它属于"已知缺口"（不是退化，也不是通过）');
 });
 
-test('⑥ 退化与缺口不许互相污染', () => {
+test('⑥ 退化与缺口不许互相污染', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const base = realLedger();
   const broken = { ...base, adopts: [], narrations: [] };
   const p = awarenessPanel(broken, { baseline: { A1: 7, A7: 8 } });
@@ -83,7 +90,8 @@ test('⑥ 退化与缺口不许互相污染', () => {
   assert.notDeepEqual(p.degraded.sort(), p.gaps.sort(), '★ 两个集合不许相等（那说明分级没生效）');
 });
 
-test('⑦ 渲染：缺口(⚫/⚪) 与 退化(🔴) 分开显示，且必须附上"不回答有没有意识"', () => {
+test('⑦ 渲染：缺口(⚫/⚪) 与 退化(🔴) 分开显示，且必须附上"不回答有没有意识"', (t) => {
+  if (!LEDGER) return t.skip(needsLedger('awareness panel'));
   const txt = renderPanel(awarenessPanel(realLedger(), { baseline: { A1: 99 } }));
   assert.ok(txt.includes('A1'), '渲染必须列出 A1');
   assert.ok(/⚫|⚪/.test(txt), '★ 缺口标记必须出现在渲染里');

@@ -1,7 +1,10 @@
 // ★ 用账本里的 path（权威），不猜文件名
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const st = JSON.parse(fs.readFileSync('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json', 'utf8'));
+const LEDGER = findLedger();
+if (!LEDGER) { console.log('跳过：' + needsLedger('read-p027')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
 
 const targets = ['P027-M17', 'P028-M18', 'P030-M20'];

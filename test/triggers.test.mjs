@@ -8,18 +8,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadTriggers, lookUp, renderTrigger, validateTriggers } from '../engine/modules/triggers.mjs';
+import { findLedger, ledgerFile, needsLedger } from '../tools/ledger-locator.mjs';
 
-const TJSON = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/triggers.json';
-const LEDGER = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
+const TJSON = ledgerFile('triggers.json');
+const LEDGER = findLedger();
 const load = () => loadTriggers(TJSON);
 
-test('① 表能加载，且有 7 条真实失败的触发器', () => {
+test('① 表能加载，且有 7 条真实失败的触发器', (ctx) => {
+  if (!TJSON) return ctx.skip(needsLedger('triggers table'));
   const t = load();
   assert.ok(t.length >= 7, '至少 7 条（每条都来自今天真的失败过的动作）');
   assert.equal(validateTriggers(t).length, 0, '整张表必须无错：' + validateTriggers(t).join(' / '));
 });
 
-test('② 查得到：edit-blocked → P027-M17（今晚真被拒过两次的那个动作）', () => {
+test('② 查得到：edit-blocked → P027-M17（今晚真被拒过两次的那个动作）', (ctx) => {
+  if (!TJSON) return ctx.skip(needsLedger('triggers table'));
   const r = lookUp(load(), 'edit-blocked');
   assert.equal(r.found, true);
   assert.equal(r.list[0].sedimentId, 'P027-M17');
@@ -28,7 +31,8 @@ test('② 查得到：edit-blocked → P027-M17（今晚真被拒过两次的那
   assert.ok(s.includes('P027-M17'), '必须标出处');
 });
 
-test('③ ★ 负控：查一个不存在的动作 ⇒ found=false 且【必须沉默】', () => {
+test('③ ★ 负控：查一个不存在的动作 ⇒ found=false 且【必须沉默】', (ctx) => {
+  if (!TJSON) return ctx.skip(needsLedger('triggers table'));
   const r = lookUp(load(), '这是一个没发生过的动作');
   assert.equal(r.found, false, '找不到就是找不到，不许假装');
   assert.equal(renderTrigger('这是一个没发生过的动作', r), '', '★ 沉默是对的：动作没失败时不需要提醒，否则提示会变噪声');
@@ -56,7 +60,8 @@ test('⑥ 判据要能失败：缺 trigger/sedimentId/lesson 都要红', () => {
   assert.ok(validateTriggers([{ trigger: 't', sedimentId: 'P001-M1', evidence: 'e' }]).length > 0);
 });
 
-test('⑦ ★★ 每条 sedimentId 必须在账本里【真实存在】——这条防的就是"猜 ID"', () => {
+test('⑦ ★★ 每条 sedimentId 必须在账本里【真实存在】——这条防的就是"猜 ID"', (ctx) => {
+  if (!TJSON || !LEDGER) return ctx.skip(needsLedger('triggers table and ledger'));
   const t = load();
   const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
   const ids = new Set((st.sediments || []).map(s => s.id));
@@ -65,7 +70,8 @@ test('⑦ ★★ 每条 sedimentId 必须在账本里【真实存在】——这
   }
 });
 
-test('⑧ 每条 lesson 必须能单独读懂（不是"详见原文"）', () => {
+test('⑧ 每条 lesson 必须能单独读懂（不是"详见原文"）', (ctx) => {
+  if (!TJSON) return ctx.skip(needsLedger('triggers table'));
   for (const x of load()) {
     assert.ok(x.lesson.length >= 10, x.trigger + ' 的 lesson 太短，读不出做法');
     assert.ok(!/详见|见原文|参见/.test(x.lesson), x.trigger + ' 的 lesson 不许只写"详见"——那样它就不是一条可执行的纪律');

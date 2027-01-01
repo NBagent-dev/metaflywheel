@@ -1,7 +1,7 @@
 // P601 探针（先看实际值，再改代码、再写断言）
 // 目的：在**未修改**的 hits.mjs 上，把五种情形的真实行为打出来。
 // 关键问题：现在的 disposeHit 收到第 8 个参数 direction 时会怎样？（大概会忽略 ⇒ 方向根本没实现）
-import * as H from 'file:///C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/engine/modules/hits.mjs';
+import * as H from '../engine/modules/hits.mjs';
 
 const NOW = 1792500000000;
 const DAY = 86400000;

@@ -34,7 +34,7 @@ Stock at P640 (it changes; the command to read it is below): `adopts` 19, all 19
 Read the current values (read-only, does not change the ledger):
 
 ```bash
-node -e "const s=require('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json');const a=s.adopts||[];const t=s.trials||[];console.log({adopts:a.length,withWithoutIt:a.filter(x=>x.withoutIt&&String(x.withoutIt).trim()).length,trials:t.length,closed:t.filter(x=>x.status==='closed').length,deposits:(s.sediments||[]).length})"
+node -e "const s=require(process.env.MPM_LEDGER||'.mpm/flywheel.json');const a=s.adopts||[];const t=s.trials||[];console.log({adopts:a.length,withWithoutIt:a.filter(x=>x.withoutIt&&String(x.withoutIt).trim()).length,trials:t.length,closed:t.filter(x=>x.status==='closed').length,deposits:(s.sediments||[]).length})"
 ```
 
 ## 2. Non-goals

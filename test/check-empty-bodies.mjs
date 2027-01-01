@@ -4,8 +4,11 @@
 //   (b) 该用的时候没想起来（body 非空 ⇒ 才是真的漏用）
 //   而 body 长度【能分开】这两件完全不同的病。
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const st = JSON.parse(fs.readFileSync('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json', 'utf8'));
+const LEDGER = findLedger();
+if (!LEDGER) { console.log('跳过：' + needsLedger('check-empty-bodies')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
 const len = s => String(s.body == null ? '' : s.body).trim().length;
 

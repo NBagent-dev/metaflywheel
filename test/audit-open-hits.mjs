@@ -1,8 +1,10 @@
 // 查全部未处置命中的 key 分布 —— 而不是只看摘要里的三条
 // ★ 要回答的问题：这 18 条是两个 key 反复命中，还是有别的？
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const P = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
+const P = findLedger();
+if (!P) { console.log('跳过：' + needsLedger('audit-open-hits')); process.exit(0); }
 const st = JSON.parse(fs.readFileSync(P, 'utf8'));
 const hits = st.hits || [];
 

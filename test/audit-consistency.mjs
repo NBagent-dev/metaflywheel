@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { REPO } from '../tools/ledger-locator.mjs';
 
-const REPO = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel';
 const NODE = process.execPath;
 
 const rel = f => path.relative(REPO, f).replace(/\\/g, '/');

@@ -2,8 +2,7 @@
 // ★ 为什么写成文件：pwsh 内联 + 中文引号今天已经失败 5 次（P027-M17 的纪律）
 import fs from 'node:fs';
 import path from 'node:path';
-
-const REPO = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel';
+import { REPO } from '../tools/ledger-locator.mjs';
 
 function walk(dir, out = [], depth = 0) {
   if (depth > 3) return out;

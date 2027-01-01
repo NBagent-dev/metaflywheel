@@ -1,9 +1,11 @@
 // ★ 先验字段，再量 —— 不许再猜（P002-M2）
 import fs from 'node:fs';
 import path from 'node:path';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const LEDGER = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
-const DEPDIR = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/deposits';
+const LEDGER = findLedger();
+if (!LEDGER) { console.log('跳过：' + needsLedger('check-fields')); process.exit(0); }
+const DEPDIR = path.join(path.dirname(LEDGER), 'deposits');
 
 const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);

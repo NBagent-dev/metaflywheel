@@ -6,8 +6,10 @@
 //   ② 前 40 行里有多少个"未定义就使用"的领域词
 //   ③ 第一句是否有代词开头（那是最典型的悬空）
 import fs from 'node:fs';
+import path from 'node:path';
+import { REPO } from '../tools/ledger-locator.mjs';
 
-const P = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/README.md';
+const P = path.join(REPO, 'README.md');
 const raw = fs.readFileSync(P, 'utf8');
 const lines = raw.split('\n');
 

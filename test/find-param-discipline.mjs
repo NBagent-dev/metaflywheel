@@ -2,8 +2,11 @@
 // ★ 为什么要查：触发器表每条都要 sedimentId，且判据 ⑦ 会验它真实存在。
 //   若库里没有这条纪律，那"参数校验失败"就是【覆盖率的洞】，不是"我忘了加一条"。
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const st = JSON.parse(fs.readFileSync('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json', 'utf8'));
+const LEDGER = findLedger();
+if (!LEDGER) { console.log('跳过：' + needsLedger('find-param-discipline')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
 
 // 三个角度：①参数/调用契约 ②校验/前置检查 ③工具用法

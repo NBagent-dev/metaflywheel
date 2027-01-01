@@ -9,10 +9,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { REPO } from '../tools/ledger-locator.mjs';
 
 // ★P612：README 拆成多文件 + 语言栏之后，这一批中文判据改为守 **中文那一份**。
 //   守的不是"README.md 这个文件名"，是"给中文读者看的那份文档"。
-const README = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/README.zh-CN.md';
+const README = path.join(REPO, 'README.zh-CN.md');
 const read = () => fs.readFileSync(README, 'utf8');
 const firstScreen = (n = 20) => read().split('\n').slice(0, n).join('\n');
 

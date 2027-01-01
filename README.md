@@ -241,7 +241,7 @@ The ledger index generator is `tools/gen-ledger-doc.mjs`, not a judge, so `node 
 
 Two complementary development notes live under `docs/`: [DEVELOPMENT.md](docs/DEVELOPMENT.md) answers how to change the plugin without breaking it; [development-path.md](docs/development-path.md) answers where the work goes, why, and which external mechanisms are let in.
 
-Two judges are environment-aware and skip themselves with a printed reason: the source-to-runtime copy check, and the `defineTool` contract check. Those skips are why "runs on a clean clone" holds rather than being assumed.
+Some judges are environment-aware. The ledger-dependent judges read a local ledger — `.mpm/flywheel.json` inside the repository, one level up, or at `MPM_LEDGER` — and when none exists they are reported as skipped with the reason, never as silent passes. Set `MPM_LEDGER=<workspace>/.mpm/flywheel.json` to have them check your own ledger. The source-to-runtime copy check and the `defineTool` contract check also skip themselves with a printed reason. Those skips are why "runs on a clean clone" holds rather than being assumed.
 
 The paper, [docs/theory.md](docs/theory.md), is marked awaiting author sign-off. It is not published literature and should not be cited as external authority.
 

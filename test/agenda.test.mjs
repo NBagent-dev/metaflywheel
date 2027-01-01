@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 import { AGENDA_MAX, HIT_REPEAT_MIN, STALE_DEPOSIT_DAYS, LEVEL, innerAgenda, levelNote, agendaLine } from '../engine/modules/agenda.mjs';
 
 const DAY = 24 * 3600 * 1000;
@@ -69,11 +70,11 @@ test('④零引用沉积：>=' + STALE_DEPOSIT_DAYS + ' 天才提；新的不提
   assert.equal(innerAgenda(legacy, now).length, 1, '兼容旧字段 at');
 });
 
-test('④b★形状回归：字段名必须与【真实账本】一致——否则判据绿而功能死', () => {
+test('④b★形状回归：字段名必须与【真实账本】一致——否则判据绿而功能死', (t) => {
   // 这条不测逻辑，测【契约】：读真实账本的一条记录，断言它具备 innerAgenda 需要的形状。
   // 价值：将来若有人改了落盘字段名而没改 agenda，这条会红 —— 而不是让功能静默失效。
-  const ROOT = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
-  if (!fs.existsSync(ROOT)) return;                 // 别的机器上跳过（不制造假红）
+  const ROOT = findLedger();
+  if (!ROOT) return t.skip(needsLedger('agenda shape regression'));   // P648: explicit skip, never a silent pass
   const st = JSON.parse(fs.readFileSync(ROOT, 'utf8'));
   const s = (st.sediments || [])[0];
   assert.ok(s, '真实账本应有沉积');

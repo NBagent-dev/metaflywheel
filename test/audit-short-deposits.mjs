@@ -10,9 +10,11 @@
 //   ③ 必须看【零引用的长短分布 vs 有引用的长短分布】—— 只看零引用会自我确认
 import fs from 'node:fs';
 import path from 'node:path';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const ROOT = 'C:/Users/Administrator/Desktop/daima/XIN';
-const st = JSON.parse(fs.readFileSync(path.join(ROOT, '.mpm/flywheel.json'), 'utf8'));
+const LEDGER = findLedger();
+if (!LEDGER) { console.log('跳过：' + needsLedger('audit-short-deposits')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id && s.path);
 
 const rows = [];

@@ -34,7 +34,7 @@ P640 时的存量（会变，读取命令在下面）：`adopts` 19 条且 19 �
 读取当前值（只读，不改账本）：
 
 ```bash
-node -e "const s=require('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json');const a=s.adopts||[];const t=s.trials||[];console.log({adopts:a.length,withWithoutIt:a.filter(x=>x.withoutIt&&String(x.withoutIt).trim()).length,trials:t.length,closed:t.filter(x=>x.status==='closed').length,deposits:(s.sediments||[]).length})"
+node -e "const s=require(process.env.MPM_LEDGER||'.mpm/flywheel.json');const a=s.adopts||[];const t=s.trials||[];console.log({adopts:a.length,withWithoutIt:a.filter(x=>x.withoutIt&&String(x.withoutIt).trim()).length,trials:t.length,closed:t.filter(x=>x.status==='closed').length,deposits:(s.sediments||[]).length})"
 ```
 
 ## 2. 非目标

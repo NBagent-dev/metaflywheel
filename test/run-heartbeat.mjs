@@ -1,10 +1,12 @@
 // P556 的"真的跑一次"——刻意写成脚本文件，不塞进 pwsh 内联
 // （因为"pwsh + 中文引号/正则"今天已经让内联脚本失败 4 次）
 import fs from 'node:fs';
-import { vitals, renderVitals } from 'file:///C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/engine/modules/heartbeat.mjs';
+import { vitals, renderVitals } from '../engine/modules/heartbeat.mjs';
+import { findLedger, ledgerFile, needsLedger } from '../tools/ledger-locator.mjs';
 
-const LEDGER = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
-const UNF = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/unforeseen.json';
+const LEDGER = findLedger();
+const UNF = ledgerFile('unforeseen.json');
+if (!LEDGER || !UNF || !fs.existsSync(UNF)) { console.log('跳过：' + needsLedger('run-heartbeat')); process.exit(0); }
 
 const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const un = JSON.parse(fs.readFileSync(UNF, 'utf8'));

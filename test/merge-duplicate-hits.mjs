@@ -26,9 +26,11 @@
 //   node test/merge-duplicate-hits.mjs           # dry run，只报告
 //   node test/merge-duplicate-hits.mjs --apply   # 写回（先备份）
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
 const APPLY = process.argv.includes('--apply');
-const P = 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
+const P = findLedger();
+if (!P) { console.log('跳过：' + needsLedger('merge-duplicate-hits')); process.exit(0); }
 
 const raw = fs.readFileSync(P, 'utf8');
 const st = JSON.parse(raw);

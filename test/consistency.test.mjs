@@ -15,8 +15,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { REPO } from '../tools/ledger-locator.mjs';
 
-const REPO = 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel';
 const AUDIT = path.join(REPO, 'test', 'audit-consistency.mjs');
 
 function runAudit() {

@@ -5,9 +5,11 @@
 // ★★ 而更重要的自我检验：如果"目录型"的零引用率【不比判词型高】，
 //   那这条判据就是错的 —— 它不预测任何东西，而它凭什么要求我改写法？
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const ROOT = 'C:/Users/Administrator/Desktop/daima/XIN';
-const st = JSON.parse(fs.readFileSync(ROOT + '/.mpm/flywheel.json', 'utf8'));
+const ROOT = findLedger();
+if (!ROOT) { console.log('跳过：' + needsLedger('audit-title-granularity')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(ROOT, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
 
 // ── 判词型 vs 目录型的机械判据 ──

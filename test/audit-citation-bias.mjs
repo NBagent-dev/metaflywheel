@@ -8,9 +8,11 @@
 //   ② 必须滤掉高频虚词（"的""与""及"），否则它们会占满榜首。
 //   ③ 必须给【反例检查】：若两组词频几乎相同 ⇒ 零引用与内容无关 ⇒ 我该换方向。
 import fs from 'node:fs';
+import { findLedger, needsLedger } from '../tools/ledger-locator.mjs';
 
-const ROOT = 'C:/Users/Administrator/Desktop/daima/XIN';
-const st = JSON.parse(fs.readFileSync(ROOT + '/.mpm/flywheel.json', 'utf8'));
+const ROOT = findLedger();
+if (!ROOT) { console.log('跳过：' + needsLedger('audit-citation-bias')); process.exit(0); }
+const st = JSON.parse(fs.readFileSync(ROOT, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
 
 const STOP = new Set(['的', '与', '及', '和', '在', '是', '了', '一个', '一条', '以及', '不', '要', '会',
