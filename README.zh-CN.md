@@ -249,6 +249,10 @@ view/              可选可视化
 
 论文 [docs/theory.zh-CN.md](docs/theory.zh-CN.md) 标注为"待作者终审"。它不是已发表文献，不应被引用为外部权威。
 
+## 维护状态
+
+仍在维护。最新发布是 `v0.5.0`（2027-01-01）。公开信号、未关闭 issue 以及外部使用如何计量，记录在 [docs/community.zh-CN.md](docs/community.zh-CN.md)。issue 回复可能较慢；路线与非目标见 [docs/development-path.zh-CN.md](docs/development-path.zh-CN.md)。
+
 ## 许可
 
 MIT

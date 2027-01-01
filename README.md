@@ -249,6 +249,10 @@ Some judges are environment-aware. The ledger-dependent judges read a local ledg
 
 The paper, [docs/theory.md](docs/theory.md), is marked awaiting author sign-off. It is not published literature and should not be cited as external authority.
 
+## Maintenance status
+
+Maintained. The latest release is `v0.5.0` (2027-01-01). Public signals, open issues and how external use is measured are recorded in [docs/community.md](docs/community.md). Issue replies may be slow; the plan and non-goals are in [docs/development-path.md](docs/development-path.md).
+
 ## License
 
 MIT

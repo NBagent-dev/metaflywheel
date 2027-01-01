@@ -43,6 +43,9 @@ const REGIME = {
   'docs/co-evolution.zh-CN.md': 'impersonal',
   'docs/evidence.md': 'impersonal',
   'docs/evidence.zh-CN.md': 'impersonal',
+  'docs/community.md': 'impersonal',
+  'docs/community.zh-CN.md': 'impersonal',
+  'docs/issue-2-reply.md': 'subject',
   'docs/ledger.sample.md': 'generated'
 };
 
@@ -118,6 +121,7 @@ const GROUPS = [
   ['docs/co-evolution.md', 'docs/co-evolution.zh-CN.md'],
   ['docs/development-path.md', 'docs/development-path.zh-CN.md'],
   ['docs/evidence.md', 'docs/evidence.zh-CN.md'],
+  ['docs/community.md', 'docs/community.zh-CN.md'],
   ['docs/architecture.md', 'docs/architecture.zh-CN.md'],
   ['docs/DEVELOPMENT.md', 'docs/DEVELOPMENT.zh-CN.md']
 ];

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **社区基线与维护状态（P650）**：2027-01-01 用公开 GitHub API 记录基线：4 stars · 1 fork · 4 watchers / 0 subscribers · 2 个未关闭 issue（均由外部用户 WYX-K 提出：#1 Gemini 400、#2「大神，不进一步维护了吗？」；维护者均已回复）· contributors 只有 NBagent-dev · releases 0（tag v0.5.0 存在）· Actions runs 0 · 外部复现 0 · 外部贡献者 0。新增 `tools/community-snapshot.mjs`（公开 API 重读数，无 token）；新增双语页 `docs/community.md` / `docs/community.zh-CN.md`（基线表、两个 issue 的事实、外部使用者/外部复现/外部贡献的定义与当前值、什么会让数字变化）；README 双语新增「维护状态 / Maintenance status」小节；新增 `docs/issue-2-reply.md` 回复草稿（由维护者确认后粘贴，本轮没有代为发布）；登记 docs-voice REGIME/GROUPS、新增 `test/community.test.mjs`（3 条）。
+
 ## v0.5.0（2027-01-01）
 
 **社区化的第一个发布点**：核心仓库只发引擎与样例；`npm run demo`；第一条真实完整回流事件（工具裁决）公开在 `docs/evidence.md`；测试可移植；CI 声明如实；贡献入口。
