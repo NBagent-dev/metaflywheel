@@ -232,6 +232,8 @@ view/              可选可视化
 
 `docs/ledger.md` 由账本生成，不允许手工编辑。它是仓库中最大的文本文件，因此每次账本变动都表现为一个大 diff；这是已知代价。
 
+`docs/` 下有两份互补的开发说明：[DEVELOPMENT.zh-CN.md](docs/DEVELOPMENT.zh-CN.md) 回答怎么改而不改坏；[development-path.zh-CN.md](docs/development-path.zh-CN.md) 回答往哪里走、为什么，以及哪些外部机制不进来。
+
 有两条判据是环境感知的，会自行跳过并打印原因：源码与运行副本比对，以及 `defineTool` 契约检查。正是这些跳过使"在干净克隆上可运行"成立，而不是一个假设。
 
 论文 [docs/theory.zh-CN.md](docs/theory.zh-CN.md) 标注为"待作者终审"。它不是已发表文献，不应被引用为外部权威。

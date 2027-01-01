@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **开发路径文档（P641）**：新增 [docs/development-path.zh-CN.md](docs/development-path.zh-CN.md) 与 [docs/development-path.md](docs/development-path.md)——唯一的轴（回流事件 t/m/a/c/o 与 withoutIt）、非目标、外部机制准入一扇门与对 P639 五条的 P640 重判、六阶段缺口、离线回流审计的预注册与分岔判据、开发规则、指标与自欺防线、开放问题；接入 README 与 DEVELOPMENT，并登记进 `test/docs-voice.test.mjs` 的语域清单与双语组
 - **账本写入加入版本守卫（P625）**：`persist()` 先 `ensureLoaded()`；载入时记住宿主 fs 的 `version`，写入时以 `replaceIfVersion`（首次写入 `createIfAbsent`）守卫。另一个宿主进程或外部写者先改了 `flywheel.json` ⇒ 本次写入收到 `FS_STALE_VERSION` / `FS_NOT_OBSERVED`，返回 `{ ok:false, mode:'conflict' }`，报告显示「账本未落盘」，而不是用整份旧状态覆盖先写者。载入用 stat→read→stat 两次版本一致才绑定版本；新增判据 `test/ledger-version-guard.test.mjs`（旧代码 4 红，修复后 5/5）
 
 ## v0.4.0（2026-10-11）

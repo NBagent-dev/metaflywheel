@@ -238,6 +238,8 @@ node --test test/agenda.test.mjs   # a single file
 
 ## 10. Roadmap
 
+The direction, the admission gate and the pre-registered next step are in [development-path.md](development-path.md). The table below records the completed round P591–P594 and is kept as history.
+
 | # | Item | State |
 | --- | --- | --- |
 | 1 | deposit `status` (ADR-style supersession) | **done** (P591 data layer + tool; P592 injection/retrieval filtering + cache key) |

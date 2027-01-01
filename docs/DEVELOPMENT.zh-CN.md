@@ -243,6 +243,8 @@ node --test test/agenda.test.mjs   # 单个文件
 
 ## 10. 路线图
 
+方向、外部机制的准入与预注册的下一步见 [development-path.zh-CN.md](development-path.zh-CN.md)。下表记录 P591–P594 这一轮已完成的事项，作为历史保留。
+
 | 顺位 | 事项 | 状态 |
 |---|---|---|
 | 1 | 沉积 `status`（ADR 式被取代） | **已完成**（P591 数据层 + 工具；P592 注入/检索过滤 + 缓存 key） |

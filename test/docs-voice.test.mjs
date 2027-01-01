@@ -30,6 +30,8 @@ const REGIME = {
   'docs/DEVELOPMENT.zh-CN.md': 'impersonal',
   'docs/architecture.md': 'impersonal',
   'docs/DEVELOPMENT.md': 'impersonal',
+  'docs/development-path.md': 'impersonal',
+  'docs/development-path.zh-CN.md': 'impersonal',
   'docs/intelligence-network.md': 'impersonal',
   'docs/engine-structure.md': 'impersonal',
   'docs/issue-1-reply.md': 'subject',
@@ -112,6 +114,7 @@ const GROUPS = [
   ['docs/theory.md', 'docs/theory.zh-CN.md'],
   ['docs/l3-external-loop.md', 'docs/l3-external-loop.zh-CN.md'],
   ['docs/co-evolution.md', 'docs/co-evolution.zh-CN.md'],
+  ['docs/development-path.md', 'docs/development-path.zh-CN.md'],
   ['docs/architecture.md', 'docs/architecture.zh-CN.md'],
   ['docs/DEVELOPMENT.md', 'docs/DEVELOPMENT.zh-CN.md']
 ];

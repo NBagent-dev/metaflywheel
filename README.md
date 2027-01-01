@@ -232,6 +232,8 @@ view/              optional visualisation
 
 `docs/ledger.md` is generated from the ledger and must not be edited by hand. It is the largest text file in the repository, so every ledger change appears as a large diff; this is a known cost.
 
+Two complementary development notes live under `docs/`: [DEVELOPMENT.md](docs/DEVELOPMENT.md) answers how to change the plugin without breaking it; [development-path.md](docs/development-path.md) answers where the work goes, why, and which external mechanisms are let in.
+
 Two judges are environment-aware and skip themselves with a printed reason: the source-to-runtime copy check, and the `defineTool` contract check. Those skips are why "runs on a clean clone" holds rather than being assumed.
 
 The paper, [docs/theory.md](docs/theory.md), is marked awaiting author sign-off. It is not published literature and should not be cited as external authority.
