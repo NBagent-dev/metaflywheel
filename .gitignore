@@ -8,3 +8,6 @@ node_modules/@deepseek-ai/*
 *.bak
 *.bak-*
 _p327_injected_old_state.mjs
+
+# P646：个人账本与派生索引（每个实例自己的 .mpm/，不进仓库）
+.mpm/

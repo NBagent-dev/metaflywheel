@@ -1,18 +1,33 @@
-// P559 · 从账本生成 docs/ledger.md —— 编号索引
-// ★ 为什么不手写：469 条沉积手写必然过期；而生成器【永远与账本同步】。
-//   （与 P507-M425 同一个理由：手写清单会漏，发现出来的不会。）
+// P559 · 从账本生成编号索引（按题分组，一条沉积一行）
+//
+// P646 · 引擎与个人账本分离：
+//   · 不再写死任何一台机器的路径；
+//   · 默认把索引写在账本旁边：账本 <cwd>/.mpm/flywheel.json（或 MPM_LEDGER），
+//     输出 <账本目录>/ledger.md。`.mpm/` 已被 .gitignore 忽略，个人索引不会误进仓库；
+//   · 仓库只携带样例索引 docs/ledger.sample.md，它由样例账本生成：
+//       node tools/gen-ledger-doc.mjs docs/ledger.sample.md examples/sample-ledger.json
+//
+// 用法：node tools/gen-ledger-doc.mjs [输出.md] [账本.json]
+//       MPM_LEDGER=<账本路径> node tools/gen-ledger-doc.mjs [输出.md]
+//
+// 账本顶层带 "sample": true 时，输出顶部会明确标注「样例」。
 //
 // ★ P582：输出路径可参数化 —— 而这不是为了灵活，是为了让【新鲜度判据】能存在。
 //   检查新鲜度的判据必须生成到别处再比对；如果它顺手重写检查对象，
 //   那它检查的就是"它自己刚写的东西"，永远绿。**那是一个恒绿陷阱。**
-//   用法：node test/gen-ledger-doc.mjs [输出路径]
-//         MPM_LEDGER=<path> 覆盖账本路径
 import fs from 'node:fs';
+import path from 'node:path';
 
-const LEDGER = process.env.MPM_LEDGER
-  || 'C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel.json';
-const OUT = process.argv[2]
-  || 'C:/Users/Administrator/Desktop/daima/XIN/metaflywheel/docs/ledger.md';
+const OUT_ARG = process.argv[2];
+const LEDGER = process.argv[3] || process.env.MPM_LEDGER || path.join(process.cwd(), '.mpm', 'flywheel.json');
+const OUT = OUT_ARG || path.join(path.dirname(LEDGER), 'ledger.md');
+
+if (!fs.existsSync(LEDGER)) {
+  console.error('账本不存在 / ledger not found: ' + LEDGER);
+  console.error('用法 / usage: node tools/gen-ledger-doc.mjs [输出.md] [账本.json]');
+  console.error('或设置环境变量 / or set MPM_LEDGER to the ledger path.');
+  process.exit(1);
+}
 
 const st = JSON.parse(fs.readFileSync(LEDGER, 'utf8'));
 const seds = (st.sediments || []).filter(s => s && s.id);
@@ -31,12 +46,17 @@ const problems = Array.from(byProblem.keys()).sort((a, b) => {
 const lines = [];
 lines.push('# 编号索引（自动生成）');
 lines.push('');
-lines.push('> **本文件由 `test/gen-ledger-doc.mjs` 从账本生成，请勿手改。**');
+lines.push('> **本文件由 `tools/gen-ledger-doc.mjs` 从账本生成，请勿手改。**');
 lines.push('>');
 lines.push('> 这个项目用 `P<题号>-M<沉积号>` 编号来指向"某一次具体的修复或发现"。');
 lines.push('> **如果你只是想知道这个仓库是干什么的，你不需要看这里任何一个编号。**');
 lines.push('> 这个文件只回答一个问题：**某条编号背后，当时到底发生了什么。**');
 lines.push('');
+if (st.sample === true) {
+  lines.push('> **样例 / SAMPLE**：这份索引由样例账本（`examples/sample-ledger.json`）生成，条目为合成示例，不是真实运行的记录。');
+  lines.push('> Generated from the sample ledger; the entries are illustrative, not a record of a real run.');
+  lines.push('');
+}
 lines.push('统计：**' + seds.length + ' 条沉积 · ' + problems.length + ' 道题**');
 lines.push('');
 lines.push('---');

@@ -3,7 +3,7 @@
 [English](development-path.md) · **简体中文**
 
 > 这份文档回答一个问题：**接下来该往哪里做、为什么这样做、什么东西不进来。**
-> 怎么改而不改坏见 [DEVELOPMENT.zh-CN.md](DEVELOPMENT.zh-CN.md)；为什么要有这个插件见 [theory.zh-CN.md](theory.zh-CN.md)；编号与出处见 [ledger.md](ledger.md)。
+> 怎么改而不改坏见 [DEVELOPMENT.zh-CN.md](DEVELOPMENT.zh-CN.md)；为什么要有这个插件见 [theory.zh-CN.md](theory.zh-CN.md)；编号与出处见 [ledger.sample.md](ledger.sample.md)（样例索引），作者实例的索引在 `ledger-evidence` 分支。
 
 **定位**：用户与助手之间的一座桥。Token 与数据是思维的沉淀，连接让过去的沉淀参与现在思考，并改变未来。
 
@@ -114,7 +114,7 @@ node -e "const s=require('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel
 - 判据三件套：正控、负控、在旧代码上变红。
 - 钩子 fail-open；闸门不说「悄悄放行」。
 - 改完：`node --test` → 同步运行副本 → 重启宿主 → 验证 → 提交 → 推两个远端（origin + gitee）并核对 refs 一致。
-- 每次账本新增沉积后重新生成 [docs/ledger.md](ledger.md) 并随仓库提交。
+- 每次账本新增沉积后，在账本旁重新生成索引：`node tools/gen-ledger-doc.mjs` 写到被忽略的 `.mpm/ledger.md`，个人索引不进仓库。只有样例账本或生成器变化时才重新生成已提交的样例：`node tools/gen-ledger-doc.mjs docs/ledger.sample.md examples/sample-ledger.json`。
 
 ## 7. 指标与自欺防线
 
@@ -145,6 +145,6 @@ node -e "const s=require('C:/Users/Administrator/Desktop/daima/XIN/.mpm/flywheel
 | [engine-structure.md](engine-structure.md) | 引擎模块的实测快照 |
 | [l3-external-loop.zh-CN.md](l3-external-loop.zh-CN.md) | 外生结果怎样进入策略 |
 | [co-evolution.zh-CN.md](co-evolution.zh-CN.md) | 用户与助手怎样互相约束与修订 |
-| [ledger.md](ledger.md) | 某个编号当时到底发生了什么 |
+| [ledger.sample.md](ledger.sample.md) | 生成的账本索引长什么样（样例） |
 
 **出处**：P635-M519（六阶段与瓶颈）、P638（先审计）、P639-M521（社区对照）、P640-M522（路径与准入）、P641（本文档）。

@@ -1,0 +1,38 @@
+{
+  "sample": true,
+  "note": "A small synthetic ledger used to show the generated index. Entries are illustrative, not a record of a real run.",
+  "seq": 5,
+  "problems": {},
+  "sediments": [
+    {
+      "id": "P001-M1",
+      "problemId": "P001",
+      "title": "Sample: a save path resolved to the wrong directory",
+      "cites": 0
+    },
+    {
+      "id": "P001-M2",
+      "problemId": "P001",
+      "title": "Sample: a check that fails when the save path is wrong",
+      "cites": 1
+    },
+    {
+      "id": "P002-M3",
+      "problemId": "P002",
+      "title": "Sample: an earlier user constraint is quoted at the moment of the action",
+      "cites": 2
+    },
+    {
+      "id": "P003-M4",
+      "problemId": "P003",
+      "title": "Sample: an outcome closed by a tool verdict, not by self-report",
+      "cites": 0
+    },
+    {
+      "id": "P003-M5",
+      "problemId": "P003",
+      "title": "Sample: a judge that went red on the old code and green after the fix",
+      "cites": 1
+    }
+  ]
+}

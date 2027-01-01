@@ -7,7 +7,7 @@
 //   impersonal  描述软件行为的文档 —— 第三人称、无感叹号
 //   subject     以主体自己的口吻写的文本（对 issue 的回信）—— 允许"我"
 //   quotes      正文里必须**引用**第一人称（例如定义"回合内第一人称叙述"）—— 允许
-//   generated   机器生成（docs/ledger.md）—— 不判语域
+//   generated   机器生成（docs/ledger.sample.md）—— 不判语域
 //
 // ② 是这条判据真正的价值：**清单必须覆盖 docs/ 与根目录 README* 的每一个文件。**
 //   新加一份无分类的文档 ⇒ 变红。否则"标准"只覆盖当年它写下的那几份。
@@ -41,7 +41,7 @@ const REGIME = {
   'docs/l3-external-loop.zh-CN.md': 'impersonal',
   'docs/co-evolution.md': 'impersonal',
   'docs/co-evolution.zh-CN.md': 'impersonal',
-  'docs/ledger.md': 'generated'
+  'docs/ledger.sample.md': 'generated'
 };
 
 const files = function () {

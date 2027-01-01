@@ -118,7 +118,9 @@ npm run demo       # 三分钟的内存演示（不需要 DSH、不需要网络�
 | 文件系统与仓库一致 | `tools/pre-commit` | 每次 `git commit` |
 | 仓库与干净克隆一致 | CI 在干净克隆上运行 `node --test` | 每次 push |
 
-本仓库特有的主张也可以在不信任作者的前提下核对：提交信息写明它服务于哪个问题（例如 `P618`）；一个收敛的问题有一条或多条沉积；每条沉积是引擎在运行时写下的文件，包含时间戳、它当时解决的问题，以及后来收到的更正。任意一个编号都可以经 [docs/ledger.md](docs/ledger.md) 追到对应文件。
+本仓库特有的主张也可以在不信任作者的前提下核对：提交信息写明它服务于哪个问题（例如 `P618`）；一个收敛的问题有一条或多条沉积；每条沉积是引擎在运行时写下的文件，包含时间戳、它当时解决的问题，以及后来收到的更正。
+
+仓库不携带某个人的账本。新克隆从空账本开始（首次运行时在 `.mpm/` 下建立），[docs/ledger.sample.md](docs/ledger.sample.md) 是由 `examples/sample-ledger.json` 这份小样例生成的索引。作者长期运行实例的生成索引归档在独立的 [`ledger-evidence` 分支](https://github.com/NBagent-dev/metaflywheel/tree/ledger-evidence)，它是连续使用的证据，不是使用插件的前提。
 
 ## 当前定位
 
@@ -220,8 +222,8 @@ cp tools/pre-commit .git/hooks/pre-commit    # 安装一次，之后每次提交
 ```
 engine/            引擎本体（宿主插件，不是独立进程）
   modules/         一个模块一个文件
-test/              四类文件，见下
-docs/              论文（草稿）、实现说明、L3 与共同演化设计、编号索引
+test/              判据（node --test 运行）、量测器与一次性脚本
+docs/              论文（草稿）、实现说明、L3 与共同演化设计、样例账本索引
 tools/             提交前闸门、探针、受控任务批工具、量测器
 install/           挂载与部署
 view/              可选可视化
@@ -231,10 +233,9 @@ view/              可选可视化
 | --- | --- | --- | --- |
 | 判据 | `*.test.mjs` | 是 | 要求未满足时失败 |
 | 量测器 | `audit-*.mjs` | 否 | 只打印数值，不断言 |
-| 生成器 | `gen-ledger-doc.mjs` | 否 | 重新生成 `docs/ledger.md` |
 | 一次性脚本 | `check-*`、`read-*`、`run-*` | 否 | 因当时有用而保留 |
 
-`docs/ledger.md` 由账本生成，不允许手工编辑。它是仓库中最大的文本文件，因此每次账本变动都表现为一个大 diff；这是已知代价。
+账本索引生成器是 `tools/gen-ledger-doc.mjs`，不是判据，`node --test` 不会执行它。`docs/ledger.sample.md` 由 `examples/sample-ledger.json` 生成，不允许手工编辑；重新生成用 `node tools/gen-ledger-doc.mjs docs/ledger.sample.md examples/sample-ledger.json`。个人索引不进仓库：生成器默认写到账本同目录的 `.mpm/ledger.md`，位于被忽略的 `.mpm/` 中。作者长期运行的索引保存在 `ledger-evidence` 分支。
 
 `docs/` 下有两份互补的开发说明：[DEVELOPMENT.zh-CN.md](docs/DEVELOPMENT.zh-CN.md) 回答怎么改而不改坏；[development-path.zh-CN.md](docs/development-path.zh-CN.md) 回答往哪里走、为什么，以及哪些外部机制不进来。
 

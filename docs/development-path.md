@@ -3,7 +3,7 @@
 **English** · [简体中文](development-path.zh-CN.md)
 
 > This document answers one question: **where the work goes next, why that way, and what is let in.**
-> How to change the plugin without breaking it is in [DEVELOPMENT.md](DEVELOPMENT.md); why the plugin exists is in [theory.md](theory.md); IDs and provenance are in [ledger.md](ledger.md).
+> How to change the plugin without breaking it is in [DEVELOPMENT.md](DEVELOPMENT.md); why the plugin exists is in [theory.md](theory.md); IDs and provenance are in [ledger.sample.md](ledger.sample.md) (a sample index) and, for the author's instance, on the `ledger-evidence` branch.
 
 **Position**: a bridge between the user and the assistant. Tokens and data are the sediment of thought; connection lets past sediment take part in present thought and change the future.
 
@@ -114,7 +114,7 @@ Everything else follows the invariants and flow in [DEVELOPMENT.md](DEVELOPMENT.
 - The judge trio: positive control, negative control, and red on the old code.
 - Hooks fail open; a gate does not "let things through quietly".
 - After a change: `node --test` → sync the runtime copy → restart the host → verify → commit → push both remotes (origin + gitee) and confirm the refs agree.
-- After every ledger deposit, regenerate [docs/ledger.md](ledger.md) and commit it with the repository.
+- After each deposit, regenerate the index next to the ledger: `node tools/gen-ledger-doc.mjs` writes `.mpm/ledger.md` inside the ignored `.mpm/` directory, so a personal index is not committed. Regenerate the committed sample only when the sample ledger or the generator changes: `node tools/gen-ledger-doc.mjs docs/ledger.sample.md examples/sample-ledger.json`.
 
 ## 7. Measures and defences against self-deception
 
@@ -145,6 +145,6 @@ Everything else follows the invariants and flow in [DEVELOPMENT.md](DEVELOPMENT.
 | [engine-structure.md](engine-structure.md) | a measured snapshot of engine modules |
 | [l3-external-loop.md](l3-external-loop.md) | how external outcomes enter policy |
 | [co-evolution.md](co-evolution.md) | how user and assistant constrain and revise each other |
-| [ledger.md](ledger.md) | what actually happened behind an ID |
+| [ledger.sample.md](ledger.sample.md) | what a generated ledger index looks like (sample) |
 
 **Provenance**: P635-M519 (six stages and the bottleneck), P638 (audit first), P639-M521 (community comparison), P640-M522 (path and admission), P641 (this document).

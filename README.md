@@ -118,7 +118,9 @@ Three checking layers are in place, each able to detect what the previous layer 
 | The filesystem agrees with the repository | `tools/pre-commit` | every `git commit` |
 | The repository agrees with a fresh checkout | CI runs `node --test` on a clean clone | every push |
 
-The claim specific to this repository is also checkable without trusting the author. Commit messages name the problem they serve (for example `P618`); a converged problem has one or more deposits; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later. Any ID can be followed to its deposit through [docs/ledger.md](docs/ledger.md).
+The claim specific to this repository is also checkable without trusting the author. Commit messages name the problem they serve (for example `P618`); a converged problem has one or more deposits; each deposit is a file written by the engine at runtime, containing a timestamp, the problem it solved and any correction it received later.
+
+The repository does not carry one person's ledger. A fresh clone starts with an empty ledger (created on first run under `.mpm/`), and [docs/ledger.sample.md](docs/ledger.sample.md) is the index generated from the small sample ledger at `examples/sample-ledger.json`. The generated index of the author's long-running instance is archived on the isolated [`ledger-evidence` branch](https://github.com/NBagent-dev/metaflywheel/tree/ledger-evidence); it is evidence of continuous use, not a prerequisite.
 
 ## Current position
 
@@ -220,8 +222,8 @@ Reading the paper is not a prerequisite. Understanding internal IDs is not requi
 ```
 engine/            the engine (host plugin, no separate process)
   modules/         one module per file
-test/              four kinds of file, see below
-docs/              paper (draft), implementation notes, L3 and co-evolution designs, ID index
+test/              judges (run by node --test), meters and one-off scripts
+docs/              paper (draft), implementation notes, L3 and co-evolution designs, sample ledger index
 tools/             pre-commit gate, probes, controlled task-batch harness, meters
 install/           mounting and deployment
 view/              optional visualisation
@@ -231,10 +233,9 @@ view/              optional visualisation
 | --- | --- | --- | --- |
 | Judge | `*.test.mjs` | yes | fails when a requirement is not met |
 | Meter | `audit-*.mjs` | no | prints numbers, asserts nothing |
-| Generator | `gen-ledger-doc.mjs` | no | regenerates `docs/ledger.md` |
 | One-off script | `check-*`, `read-*`, `run-*` | no | retained because it was useful once |
 
-`docs/ledger.md` is generated from the ledger and must not be edited by hand. It is the largest text file in the repository, so every ledger change appears as a large diff; this is a known cost.
+The ledger index generator is `tools/gen-ledger-doc.mjs`, not a judge, so `node --test` never runs it. `docs/ledger.sample.md` is generated from `examples/sample-ledger.json` and must not be edited by hand; regenerate it with `node tools/gen-ledger-doc.mjs docs/ledger.sample.md examples/sample-ledger.json`. A personal index is never committed: by default the generator writes `.mpm/ledger.md` next to the ledger, inside the ignored `.mpm/` directory. The author's long-running index lives on the `ledger-evidence` branch.
 
 Two complementary development notes live under `docs/`: [DEVELOPMENT.md](docs/DEVELOPMENT.md) answers how to change the plugin without breaking it; [development-path.md](docs/development-path.md) answers where the work goes, why, and which external mechanisms are let in.
 

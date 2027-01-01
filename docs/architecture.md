@@ -62,7 +62,7 @@ It needs a host to work (**it is not a standalone npm package**). The current im
 
 2. **A substantial part of the code was written by an AI.** That is not being hidden. Every judge was reviewed by a human and **keeps its failure record** — during development the judges caught more mistakes than they ever proved.
 
-3. **The repository contains internal IDs (for example `P019-M14`).** They are this project's own bookkeeping, pointing at a specific past repair. **If you only want to know what this thing does, you never need to read one.** For the story behind each ID, see [docs/ledger.md](ledger.md).
+3. **The repository contains internal IDs (for example `P019-M14`).** They are this project's own bookkeeping, pointing at a specific past repair. **If you only want to know what this thing does, you never need to read one.** IDs in this repository's history belong to the author's long-running instance; its generated index is archived on the `ledger-evidence` branch. The committed [docs/ledger.sample.md](ledger.sample.md) is generated from a small sample ledger (`examples/sample-ledger.json`). A new install starts from an empty ledger.
 
 4. **It does not promise "consciousness", and it does not measure it.** There is a panel that asks "is it getting stronger", and the panel states in the same breath: **"even if these ten are all green, that only means the auditable part is green."**
 
@@ -88,12 +88,12 @@ And that claim has a price: **it records the user too** — judgements you state
 engine/            the engine (host plugin, no separate process)
   modules/         one module per file
 test/              the judges (node --test, zero dependencies)
-docs/              theory.md (draft paper) · architecture.md (this file) · DEVELOPMENT.md (implementation) · ledger.md (ID index)
+docs/              theory.md (draft paper) · architecture.md (this file) · DEVELOPMENT.md (implementation) · ledger.sample.md (sample ledger index)
 install/           mounting and deployment
 view/              optional visualisation
 ```
 
-For implementation detail, read [docs/DEVELOPMENT.md](DEVELOPMENT.md). For the paper, read [docs/theory.md](theory.md). To find out what an ID means, read [docs/ledger.md](ledger.md).
+For implementation detail, read [docs/DEVELOPMENT.md](DEVELOPMENT.md). For the paper, read [docs/theory.md](theory.md). To see what a generated ledger index looks like, read [docs/ledger.sample.md](ledger.sample.md); the author's long-running index is on the `ledger-evidence` branch.
 
 ---
 

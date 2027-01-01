@@ -69,7 +69,7 @@ npm test                      # 全部判据，不需要任何外部服务
 
 3. **这个仓库里有一种内部编号（如 `P019-M14`）。** 它们是这个项目自己的台账编号，
    指向曾经的某次具体修复。**如果你只是想知道这个东西干什么，不需要看任何一个编号。**
-   想知道每条编号背后的故事，见 [docs/ledger.md](ledger.md)。
+   仓库历史里的编号属于作者长期运行的实例，其生成索引归档在 `ledger-evidence` 分支；已提交的 [docs/ledger.sample.md](ledger.sample.md) 由小样例账本生成。新安装从空账本开始。
 
 4. **它不承诺"有意识"，也不测量那个。** 有一项面板专门问"它是否在变强"，
    而它同时明确写着：**"这十项即使全绿，也只说明可审计的那部分全绿。"**
@@ -97,14 +97,14 @@ npm test                      # 全部判据，不需要任何外部服务
 engine/            引擎本体（宿主插件，无独立进程）
   modules/         各功能模块，一个模块一个文件
 test/              判据（node --test，零依赖）
-docs/              theory.md（未定稿论文）· architecture.md（实现细节）· ledger.md（编号索引）
+docs/              theory.md（未定稿论文）· architecture.md（实现细节）· ledger.sample.md（样例索引）
 install/           挂载与部署
 view/              可选的可视化
 ```
 
 想看实现细节 → [docs/architecture.zh-CN.md](architecture.zh-CN.md)
 想看那篇论文 → [docs/theory.zh-CN.md](theory.zh-CN.md)
-想知道某个编号是什么 → [docs/ledger.md](ledger.md)
+想看生成的账本索引长什么样 → [docs/ledger.sample.md](ledger.sample.md)
 
 ---
 

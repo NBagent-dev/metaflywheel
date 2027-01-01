@@ -118,7 +118,7 @@
 - 数据根 `<工作区>/.mpm/`：`flywheel.json`（主账本：problems、sediments、trials、policy、principal、unknowns、hits、adopts 等）、`deposits/`（不可变 markdown）、`index/`、`live-tests/`、`events.jsonl`、`triggers.json`、`preaction.rules.json`、`unforeseen.json`。
 - 宿主扩展面：`ctx.provide('mpmFlywheel', { snapshot })`；可选动态客户端视图位于 `view/flywheel-view.plugin.js`，只读快照，不随进程常驻。
 - 判据：`node --test` 零外部依赖，当前 469 条；覆盖纯函数负控、接线、落盘键、`docs-voice`、`ledger-freshness`、`engine-sync`、稳定性与规模模拟。
-- 工具链：`tools/live-test-batch.mjs`（受控任务批 init/next/verify/report）、`tools/live-test-report.mjs`、`test/gen-ledger-doc.mjs`、`tools/i18n-coverage.mjs`。
+- 工具链：`tools/live-test-batch.mjs`（受控任务批 init/next/verify/report）、`tools/live-test-report.mjs`、`tools/gen-ledger-doc.mjs`、`tools/i18n-coverage.mjs`。
 
 ## 与 2026-09-06 快照的差异
 
