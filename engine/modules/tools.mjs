@@ -7,7 +7,7 @@
 // 铁律：只做「闭包→参数化」机械变换，判据/文案/阈值/流程一字未动。
 import { defineTool } from "@deepseek-ai/dsh-tools";
 import { phiOf, revisionOf } from "./util.mjs";
-import { SEDIMENT_STATUS, applySupersedes, statusSummary } from "./sediment-status.mjs";
+import { SEDIMENT_STATUS, applySupersedes, statusSummary, applyStatusToMarkdown } from "./sediment-status.mjs";
 import { normalizeAgendaWeights, breakdownLine } from "./agenda-weights.mjs";   // ★P593：议程权重外置 + 贡献占比诊断
 import { buildIndex, indexJson, sameIndex, indexLine } from "./sediment-index.mjs";   // ★P594⑥：离线索引（可重建的词面）
 import { enrichSediment, enrichLine } from "./sediment-enrich.mjs";   // ★P602：富化侧车（检索读它，需一个入口来写）
@@ -1182,7 +1182,7 @@ export function makeTools(deps) {
     ),
     mkTool(
       'mpm_supersede',
-      'ADR 式「被取代」：把一条沉积标成 superseded/refuted/active。★退休 ≠ 删除——标题、正文、路径一概不动，它仍可按 ID 查到，只是不再参与后续判断。为什么需要：沉积不可变但**会过时**；没有这个状态时，同一件事的三代沉积并列存在，检索与注入都不知道谁作废了（实测：P583-M477 已部分取代 P572-M473，而账本里无处表达）。',
+      'ADR 式「被取代」：把一条沉积标成 superseded/refuted/active。★退休 ≠ 删除——标题、正文、路径一概不动，它仍可按 ID 查到，只是不再参与后续判断。为什么需要：沉积不可变但**会过时**；没有这个状态时，同一件事的三代沉积并列存在，检索与注入都不知道谁作废了（实测：P583-M477 已部分取代 P572-M473，而账本里无处表达）。★P664：账本落盘后，若该沉积有 md 文件，会把 status/supersededBy/statusReason/statusAt 写回其 front matter（只动这四个元数据键，**正文逐字节不动**）；写文件失败会如实告警，账本仍以新状态为准。',
       { properties: {
           sedimentId: { type: 'string', description: '要改状态的沉积 ID，如 P572-M473' },
           status: { type: 'string', description: 'superseded(被取代) | refuted(被否证) | active(恢复现役)；只认这三个值' },
@@ -1211,12 +1211,38 @@ export function makeTools(deps) {
           return { ok: false, report: '未应用（skipped=' + done.skipped.join(',') + '）' };
         }
         const pr = (typeof d.persist === 'function') ? await d.persist() : { ok: false };
+        // ★P664：账本与磁盘文件同真——把状态写进该沉积 markdown 的 front matter。
+        //   · 只动 status/supersededBy/statusReason/statusAt 四个元数据键，正文逐字节不动；
+        //   · 文件写失败不反转账本，但必须如实报告「⚠ markdown 状态未写入：原因」。
+        let mdLine = '';
+        const mdTarget = hit.path ? String(hit.path) : '';
+        if (!(pr && pr.ok)) {
+          mdLine = '\n⚠ markdown 状态未写入：账本落盘未确认（先以账本为准）';
+        } else if (!mdTarget) {
+          mdLine = '\n⚠ markdown 状态未写入：该沉积没有磁盘路径';
+        } else if (!d.fsSvc || typeof d.fsSvc.resolve !== 'function' || typeof d.fsSvc.readText !== 'function' || typeof d.fsSvc.writeText !== 'function') {
+          mdLine = '\n⚠ markdown 状态未写入：fsSvc 不可用';
+        } else {
+          try {
+            const target = await d.fsSvc.resolve(mdTarget);
+            const oldText = await d.fsSvc.readText(target);
+            const nextText = applyStatusToMarkdown(oldText, {
+              status: st, supersededBy: st === 'superseded' ? (by || hit.supersededBy || '') : '',
+              reason: String(args.reason || ''), at: hit.supersededAt
+            });
+            if (nextText !== oldText) await d.fsSvc.writeText(target, nextText);
+            mdLine = '\n文件状态：已同步 front matter（status: ' + st + (nextText === oldText ? '，无变化' : '') + '）';
+          } catch (e) {
+            mdLine = '\n⚠ markdown 状态未写入：' + ((e && e.message) || e) + '（账本已是新状态；文件仍是旧的）';
+          }
+        }
         return { ok: true, report: '已把 ' + sid + ' 标为 ' + st
           + (by ? '（取代者：' + by + '）' : '')
           + '\n理由：' + String(args.reason || '').slice(0, 120)
           + '\n★ 未删除：标题/正文/路径原样，仍可按 ID 查到；只是退出「现役」'
           + '\n当前库房：' + statusSummary(list)
-          + '\n' + (pr && pr.ok ? '已落盘' : '⚠ 落盘未确认') };
+          + '\n' + (pr && pr.ok ? '已落盘' : '⚠ 落盘未确认')
+          + mdLine };
       }
     ),
     mkTool(

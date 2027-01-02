@@ -85,3 +85,62 @@ export function statusSummary(sediments) {
   if (r) parts.push('被否证 ' + r);
   return parts.join(' · ');
 }
+
+// ★P664：把状态写回沉积 markdown 的 front matter —— 账本与磁盘文件同真。
+//
+// 为什么不改正文：沉积是"不可变证据"，退役 ≠ 删除。只有四个元数据键由
+// `mpm_supersede` 管理：status / supersededBy / statusReason / statusAt；
+// 其余 front matter 行（id/title/problem/tags/depositedAt/links/...）原样保留，
+// 正文（front matter 收尾 --- 之后的一切，含换行）**逐字节不动**。
+// 无 front matter 的旧文件：在最前面补一个只含状态键的元数据块，原文本作为正文保留。
+// 幂等：同一 meta 连续应用两次得到同一结果（先剥掉四个键再按固定顺序追加）。
+const STATUS_MD_KEYS = ['status', 'supersededby', 'statusreason', 'statusat'];
+
+function mdScalar(v) {
+  return String(v == null ? '' : v).replace(/[\r\n]+/g, ' ').trim();
+}
+
+/**
+ * @param {string} text 整份沉积 markdown
+ * @param {{status?:string, supersededBy?:string, reason?:string, at?:number|string}} meta
+ * @returns {string} 只改 front matter 中四个状态键之后的新文本
+ */
+export function applyStatusToMarkdown(text, meta) {
+  const src = typeof text === 'string' ? text : '';
+  const m = (meta && typeof meta === 'object') ? meta : {};
+  const want = String(m.status || '').trim();
+  const st = SEDIMENT_STATUS.indexOf(want) >= 0 ? want : 'superseded';
+  const by = st === 'superseded' ? mdScalar(m.supersededBy) : '';
+  const reason = mdScalar(m.reason).slice(0, 200);
+  const atRaw = m.at;
+  const at = (typeof atRaw === 'number' && isFinite(atRaw)) ? new Date(atRaw).toISOString()
+    : (typeof atRaw === 'string' && atRaw.trim() ? atRaw.trim() : '');
+  const statusLines = ['status: ' + st];
+  if (by) statusLines.push('supersededBy: ' + by);
+  if (reason) statusLines.push('statusReason: ' + reason);
+  if (at) statusLines.push('statusAt: ' + at);
+
+  let bom = '';
+  let body = src;
+  if (body.charCodeAt(0) === 0xFEFF) { bom = '\uFEFF'; body = body.slice(1); }
+  const open = /^---(\r?\n)/.exec(body);
+  if (open) {
+    const eol = open[1];
+    const rest = body.slice(open[0].length);
+    const cm = /(^|\r?\n)---(\r?\n|$)/.exec(rest);
+    if (cm) {
+      const fmText = rest.slice(0, cm.index);
+      const afterClose = rest.slice(cm.index + cm[0].length);
+      const fmLines = fmText ? fmText.split(/\r?\n/) : [];
+      const kept = fmLines.filter(function (line) {
+        const k = String(line).split(':')[0].trim().toLowerCase();
+        return STATUS_MD_KEYS.indexOf(k) < 0;
+      });
+      const all = kept.concat(statusLines);
+      return bom + '---' + eol + all.join(eol) + eol + '---' + eol + afterClose;
+    }
+  }
+  // 无 front matter（或只有开头的 --- 没闭合）：前置一个元数据块；原文作为正文逐字节保留。
+  const eol2 = (/\r\n/.test(body) ? '\r\n' : '\n');
+  return bom + '---' + eol2 + statusLines.join(eol2) + eol2 + '---' + eol2 + eol2 + body;
+}

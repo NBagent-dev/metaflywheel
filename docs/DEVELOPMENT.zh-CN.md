@@ -223,8 +223,8 @@ node --test test/agenda.test.mjs   # 单个文件
 |---|---|---|---|
 | 1 | ~~账本整份覆盖写~~ **已加版本守卫（P625）** | 写入带 `replaceIfVersion` / `createIfAbsent`；过期写返回 `conflict` 并报告「账本未落盘」，不再静默覆盖；`persist()` 先 `ensureLoaded()`。增量日志见 P594③ | 仍是整份覆盖；冲突只拒绝、不自动合并；外部写者绕过引擎仍可能覆盖引擎的写入——改账本前先停引擎 |
 | 2 | ~~权重硬编码~~ **已修（P593）** | 四个来源权重外置到 `agenda-weights.mjs`；`mpm_weights show` 打印各来源贡献占比，单项 ≥60% 报警 | 参数仍在 state 里而非独立配置文件（够用，暂不迁移） |
-| 3 | ~~沉积会过时但无状态~~ **已修（P591 + P592）** | `status` + `mpm_supersede` + `selfsnap`/`retrieval` 过滤 + 缓存 key 覆盖 `retiredN` | 仅剩 md front-matter 未同步 status（账本已准，文件里还没写 `status:`） |
-| 4 | **检索靠字面** | 485 条沉积里 **332 条 >14 天从未被引用**（81%）；回环率 2.3% | A-MEM 式 `enriched` 侧车（追加 keywords/aliases，不改原文） |
+| 3 | ~~沉积会过时但无状态~~ **已修（P591 + P592 + P664）** | `status` + `mpm_supersede` + `selfsnap`/`retrieval` 过滤 + 缓存 key 覆盖 `retiredN`；`mpm_supersede` 现把 `status / supersededBy / statusReason / statusAt` 写回沉积 markdown 的 front matter（正文逐字节不动），历史 2 条已退役文件已补写（P664） | 无剩余项（状态本身按 ADR 风格） |
+| 4 | **检索靠字面（已部分处理，P594④）** | `enriched` 侧车（keywords/aliases）已接入检索（`enrichTerms` 进检索面；缓存 key 覆盖 `enrichedN`/`keywordN`）。2027-01-02 实测 **543 条里仅 7 条有富化**；`>14` 天的 502 条里 407 条零引用（**81%**）；回环率 **4.2%**（23/543） | 继续补富化词——侧车已实现，缺口在覆盖量；旧数字（485 / 332 / 2.3%）已过期 |
 | 5 | ~~`heartbeat.mjs` 未接线~~ **已接线（P663）** | `mpm_flywheel_state` 现调用 `vitals` / `vitalsLine` 并读 `.mpm/unforeseen.json`；文件不存在 =「从未记录」（0），读不到/损坏显示为「缺」，不显示成 0 | 方框版 `renderVitals` 仍只由 `test/run-heartbeat.mjs` 跑；不写进每轮自快照（保持 P660 的瘦身；卡是按需查看） |
 | 6 | **δ 自报无校准** —— 先做只读对账（P662） | `mpm_flywheel_state` 现打印 `[校准·v0]`：12 道被回溯过的题里，12 道都出现过 ≥0.5 的改写，而首帧自报 δ 均值 0.21（把 δ0 当"以后会被大幅改写"风险的 Brier = 0.62）。只有回溯过的题才有结果——样本有选择偏差，不是总体校准率 | 行为暂不变：×0.85 仍是 v0 常数；`frameLog` 从此记录每次回溯前/后的 δ；等结果积累再重估 |
 

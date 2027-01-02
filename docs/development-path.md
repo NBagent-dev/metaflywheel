@@ -133,7 +133,7 @@ Everything else follows the invariants and flow in [DEVELOPMENT.md](DEVELOPMENT.
 - Do the self-reported counterfactuals in `adopts.withoutIt` hold up? — an external review or independent source is needed.
 - How should applicability boundary and expiry condition of a deposit enter the data without a "moving house" migration? — to be decided after the audit.
 - Does the length of the self-snapshot crowd out current thinking? — partly measured (P660): on 2027-01-02 the in-flight line held 25 entries and 1585 characters; parked non-open problems now collapse to a count, leaving 16 entries and 901 characters. The narration list and the wish line are not measured.
-- What follows from the first delta calibration readout (whether to change ×0.85), `status` not written back to markdown front matter, literal retrieval, and so on: see the known debts in DEVELOPMENT.
+- What follows from the first delta calibration readout (whether to change ×0.85), literal retrieval (the `enriched` sidecar is wired), and so on: see the known debts in DEVELOPMENT.
 
 ## 9. Relation to other documents
 
