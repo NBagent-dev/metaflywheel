@@ -231,6 +231,7 @@ import { recordAdopt, adoptRate, adoptLine } from "./adopt.mjs";  // ★P526 采
 import { openReentry, closeReentry, tallyReentries, auditReentry } from "./reentry.mjs";   // ★P642 回流事件（t/m/a/c/o）
 // ★P517：委托人的思考方式（原话 / 约束对象 / 场合）——与"我的"节律并列的一等公民。
 import { recordPrincipal, principalLine } from "./principal.mjs";
+import { deltaCalibrationLine } from "./delta-calibration.mjs";   // ★P662：δ 自报校准（只读对账）
 const REQUIRED_NUMBERS = {
   mpm_frame: ['delta'], mpm_converge: ['delta', 'epsilon'],
   mpm_solve: ['epsilon'], mpm_micro: ['delta', 'epsilon']
@@ -329,7 +330,7 @@ async function toolFrame(d, args, exec) {
   // F 边际规则(§4.2)：回溯改写过小 → 继续界定的边际收益存疑
   p.marginalWarn = !!(wasFramed && rev != null && rev < 0.3);
   p.phi = phi;
-  p.frameLog.push({ at: Date.now(), iteration: p.iteration, phi, revision: rev });
+  p.frameLog.push({ at: Date.now(), iteration: p.iteration, phi, revision: rev, deltaBefore: (typeof p.delta === 'number' ? p.delta : null), deltaAfter: dd });
   if (p.frameLog.length > 10) p.frameLog.shift();
   p.framing = String(args.statement).slice(0, 1200);
   p.delta = dd;
@@ -674,6 +675,7 @@ async function toolFlywheelState(d, args, exec) {
   if (d.diag.lastRestore) lines.push('[恢复] ' + d.diag.lastRestore);
   if (d.getOutsideCalls() > 0) lines.push('[边界] 无在轮账外工具调用: ' + d.getOutsideCalls() + (d.getOutsideCalls() >= d.BOUNDARY_THRESHOLD ? '（超阈值——自我快照将携带警告）' : ''));
   lines.push('[学习] φ=界定结构性覆盖 · 改写=回溯文本距离 · 学习兑现(改写≥0.3且后达C/D/E): ' + snap.stats.learnt + ' · 增益公式v1=[(Δδ+0.5Δε+0.2闭环)/max(1,C)]（P027/B5）');
+  try { const dc = deltaCalibrationLine(d.state); if (dc) lines.push(dc); } catch (e) { /* 只读对账失败不影响统计输出 */ }
   if (d.state.patrol && d.state.patrol.rounds) {
     // ★P339：`lastReport` 是**那一轮的历史快照**，不是当前状态。原先的写法
     //   `'[巡检] 常驻循环#' + rounds + ' · ' + lastReport` 把**当前轮次**与**历史文本**

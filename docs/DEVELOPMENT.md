@@ -221,7 +221,7 @@ node --test test/agenda.test.mjs   # a single file
 | 3 | ~~deposits age without status~~ **fixed (P591 + P592)** | `status` + `mpm_supersede` + filtering in `selfsnap`/`retrieval` + cache key covering `retiredN` | only the markdown front matter is not synced with `status` (the ledger is right, the files do not say `status:` yet) |
 | 4 | **retrieval is literal** | of 485 deposits, 332 were never cited and are older than 14 days (81%); adoption loop rate 2.3% | an A-MEM style `enriched` sidecar (append keywords/aliases without touching the original) |
 | 5 | **`heartbeat.mjs` is not wired** | `host.js` imports it nowhere | either wire it into the snapshot or delete it (do not leave it looking like an existing feature) |
-| 6 | **self-reported δ is uncalibrated** | the system discounts self-reported δ by `×0.85`, a constant with no basis | record "self-reported δ vs whether it was later re-framed by ≥0.5" into a calibration table (Brier) |
+| 6 | **self-reported δ is uncalibrated** — first read-only calibration (P662) | `mpm_flywheel_state` prints `[校准·v0]`: of the 12 problems with a second framing, all 12 had a revision ≥0.5 while the first self-reported δ averaged 0.21 (Brier 0.62 for δ0 as the risk of a later big rewrite). Only re-framed problems have an outcome: the sample is selected, not a population calibration rate. | no behavioural change yet: ×0.85 stays a v0 constant; `frameLog` now also keeps the δ before and after each re-frame; revisit when more outcomes exist |
 
 ---
 
