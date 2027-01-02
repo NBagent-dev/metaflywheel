@@ -22,7 +22,7 @@
 8. 运行期自陈：`discoverEngineFiles(...)` 发现引擎文件清单，`makeRunStamp` 记录启动时刻，`evaluateRunStamp` 检测「陈旧运行」并打印告警。
 9. 系统提示两段：`systemPrompt.section('mpm:methodology', order 150)` 为静态协议；`systemPrompt.context('mpm:self', order 151)` 每次装配实时渲染动态自我快照。
 10. `deliberate(sigList, nowMs)`：自主发动审议——`constitution.autonomy` 开启、2 小时内活跃会话（温热）、45 分钟节流、全量入账；通过 `agents.followup` 以 `source.kind = "plugin:mpm-flywheel"` 向自己投递消息。
-11. 钩子 `ctx.on('tools/pre-execute')`：读 `.mpm/preaction.rules.json`，叠加委托人的思考方式与未核清单 → `deny / ask / hint`；命中即记入 `hits`；登记类工具（`mpm_*` 前缀）豁免；全程 fail-open。
+11. 钩子 `ctx.on('tools/pre-execute')`：读 `.mpm/preaction.rules.json`，叠加委托人的思考方式与未核清单 → `deny / ask / hint`；规则表的 hint/ask 命中与 principal 命中同账记入 `hits`（规则键 `规则:<id>`，无 id 时 `规则:<tool>:<contains>`；同一键在处置前合并）；`deny` 的 verdict 不在 hits 值域（只有 hint/ask）⇒ 只计数并返回理由，不入 hits；登记类工具（`mpm_*` 前缀）豁免；全程 fail-open。判据：`test/rule-hits.test.mjs`、`test/hits.test.mjs`。
 12. 钩子 `ctx.on('tools/post-execute')`：`failureToAction` 分类失败 → `triggers.json` 查教训 → `chooseLessonArm` 选渲染臂（`lesson-full` / `lesson-compact`）→ `renderTrigger` 注入结果；同一调用链上由 `recordToolOutcome` 自动开/关试次；整段 fail-open。
 13. `makePatrol(...)` + `attachEventFaces(...)`：20 分钟巡检（陈旧题、陈旧沉积、增益、落盘）、`tools/result` 计代谢代价与漂移检测、`inbox` / `agent/created` 感知、巡检定时器调度。
 
@@ -99,7 +99,7 @@
 ```
 用户/代理动作
    │
-   ├─ tools/pre-execute ── preaction.rules.json / principal / unknowns ── deny|ask|hint（+ 记 hit）
+   ├─ tools/pre-execute ── preaction.rules.json / principal / unknowns ── deny|ask|hint（hint 与 ask 记 hit；deny 不记）
    │
    ├─ 工具执行 ── 代谢代价 C 累加到在轮题；账外则 outsideCalls + 1（≥6 警告，≥12 硬阻断）
    │

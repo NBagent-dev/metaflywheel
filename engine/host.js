@@ -16,7 +16,7 @@ import { PHI_MARKS, phiOf, bigrams, revisionOf, relAgo } from "./modules/util.mj
 import { sedimentCacheGet, retrievalHits } from "./modules/retrieval.mjs";
 import { renderSelfSnapshot } from "./modules/selfsnap.mjs";
 import { throttleMsOf } from "./modules/rhythm.mjs";
-import { normalizeRules, decide, hintFor, hintLine } from "./modules/preaction.mjs";
+import { normalizeRules, decide, hintFor, hintLine, ruleKey } from "./modules/preaction.mjs";
 import { consultPrincipal } from "./modules/principal.mjs";   // ★P517②：把"源"接到动作上
 import { consultUnknowns } from "./modules/unknowns.mjs";     // ★P517③：未核清单（只提示，永不拦）
 import { recordHit, isLedgerTool } from "./modules/hits.mjs";                // ★P519：回流（命中即留痕）· ★P546：登记类工具豁免
@@ -339,7 +339,21 @@ export function apply(ctx) {
   ctx.on('tools/pre-execute', async function (exec, next) {
     try {
       if (preOff()) return await next();
+      const tnRule = String((exec && exec.name) || '');
       const d = decide(await preRulesNow(), { tool: exec && exec.name, args: exec && exec.arguments });
+      // ★P665：规则表的命中也要留痕——此前规则命中只涨 preAction 计数，"哪一条 / 我如何处置"不可见。
+      //   hint/ask 走 hits 账本（与 principal 命中同账、同「同 key 处置前合并」）；
+      //   deny 的 verdict 不在 hits 值域（hint|ask）⇒ 只计数并返回理由，不入 hits；
+      //   登记类工具（mpm_*）豁免：清账动作本身不该再制造命中（P546 的自我缠绕教训）。
+      if ((d.hint || d.kind === 'ask') && d.rule && !isLedgerTool(tnRule)) {
+        try {
+          const rr = recordHit(state.hits, {
+            at: Date.now(), key: ruleKey(d.rule), entryId: d.rule.id || '',
+            text: d.hint || d.reason || '', tool: tnRule, verdict: d.kind === 'ask' ? 'ask' : 'hint'
+          });
+          if (rr.entry) state.hits = rr.list;
+        } catch (eRec) { /* fail-open：留痕失败不得拖垮钩子 */ }
+      }
       if (d.kind === 'deny') { state.preAction.deny += 1; return { kind: 'deny', reason: d.reason }; }
       if (d.kind === 'ask') { state.preAction.ask += 1; return { kind: 'ask', reason: d.reason }; }
       if (d.hint) state.preAction.hint += 1;

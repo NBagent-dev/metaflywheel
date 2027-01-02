@@ -32,12 +32,16 @@ export function normalizeRules(input) {
       const text = String(r.text || '').trim();
       const action = String(r.action || '').trim().toLowerCase();
       if (!tool || !text || ACTIONS.indexOf(action) < 0) continue;
-      out.push({
+      const rule = {
         tool: tool,                                        // 工具名，或 '*' 表示所有工具
         contains: String(r.contains == null ? '' : r.contains),  // 参数 JSON 里必须出现的子串；空=该工具全部调用
         action: action,
         text: text
-      });
+      };
+      // ★P665：可选 id（仅当规则写了 id 才带该字段 —— 没写 id 的旧规则形状不变）
+      const id = String(r.id || '').trim();
+      if (id) rule.id = id;
+      out.push(rule);
     }
     return out;
   } catch (e) { return []; }
@@ -81,6 +85,19 @@ export function decide(rules, ctx, opts) {
 export function hintFor(rules, ctx, opts) {
   const d = decide(rules, ctx, opts);
   return d && d.hint ? d.hint : null;
+}
+
+/**
+ * ★P665：规则命中的稳定键（用于 hits 留痕）。
+ * 优先规则自带的 id；没有 id 时退回 tool + contains。同一个键在处置前只保留一条命中（recordHit 的合并规则）。
+ */
+export function ruleKey(rule) {
+  const r = (rule && typeof rule === 'object') ? rule : {};
+  const id = String(r.id || '').trim();
+  if (id) return '规则:' + id;
+  const tool = String(r.tool || '*').trim();
+  const contains = String(r.contains == null ? '' : r.contains);
+  return '规则:' + tool + ':' + contains;
 }
 
 /** 结果行文案（post-execute 注入用）：必须标明**这是从我的历史里来的**，不是出厂提示。 */
