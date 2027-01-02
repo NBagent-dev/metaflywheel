@@ -82,11 +82,36 @@ export function vitals(state, unforeseenEntries) {
   }
 
   // ── 类型账 ──
+  // ★P663：非数组（读不到/损坏/没提供）必须是「缺」，不许当 0——
+  //   "读不到"与"从未记录"是两件事；把前者显示成 0 会让卡永远看起来正常。
+  const unProvided = Array.isArray(unforeseenEntries);
   let tl = null;
-  try { tl = typeLedger(unforeseenEntries); } catch (e) { tl = null; }
-  add('未预见后果', tl ? tl.total : null, 'unforeseen.json', tl && tl.total ? (tl.categoryCount + ' 类 · ' + (tl.stalled ? '⚠ 长停了' : '类型还在变')) : '（从未记录）');
+  if (unProvided) { try { tl = typeLedger(unforeseenEntries); } catch (e) { tl = null; } }
+  add('未预见后果', tl ? tl.total : null, 'unforeseen.json',
+    tl ? (tl.total ? (tl.categoryCount + ' 类 · ' + (tl.stalled ? '⚠ 长停了' : '类型还在变')) : '（从未记录）')
+       : (unProvided ? '类型账算不出来' : '类型账数据没有提供；读不到不显示成 0'));
 
   return { ok: true, items: items, missing: missing, asOf: new Date().toISOString() };
+}
+
+/**
+ * ★P663 一行紧凑版（给按需读取的 mpm_flywheel_state 用）。
+ * 方框卡 renderVitals 保留给 test/run-heartbeat.mjs；缺项同样显示「—（缺）」，
+ * 有缺失时把缺的项名列出来——不许静默略过。
+ */
+export function vitalsLine(v) {
+  if (!v || !v.ok) return '[生命体征] ⚠ 算不出来：' + (v && v.error ? v.error : '未知错误');
+  const parts = (Array.isArray(v.items) ? v.items : []).map(function (it) {
+    let val = it.value === null ? '—（缺）' : String(it.value);
+    if (it.note && it.source === 'unforeseen.json') {
+      const n = String(it.note).replace(/^（/, '').replace(/）$/, '');
+      val += '（' + n + '）';
+    }
+    return it.label + ' ' + val;
+  });
+  const miss = Array.isArray(v.missing) && v.missing.length
+    ? ' · 缺 ' + v.missing.length + ' 项：' + v.missing.join('、') : '';
+  return '[生命体征] ' + parts.join(' · ') + miss;
 }
 
 /**

@@ -133,7 +133,7 @@ node -e "const s=require(process.env.MPM_LEDGER||'.mpm/flywheel.json');const a=s
 - `adopts.withoutIt` 的自报反事实站得住吗？——需要一次外部复核或独立来源。
 - 沉积的适用边界与失效条件如何写进数据，而不重蹈「搬家」式迁移？——待审计之后决定。
 - 自我快照的长度是否挤占了当前思考？——部分已测（P660）：2027-01-02 的在轮身份行原有 25 条、1585 字符；非开放搁置题折叠为计数后为 16 条、901 字符。叙述列表与愿望行尚未测。
-- `δ` 自报标定、`heartbeat.mjs` 未接线、`status` 未写回 markdown front matter 等：见 DEVELOPMENT 的已知债。
+- `δ` 自报标定之后怎么办（是否动 ×0.85）、`status` 未写回 markdown front matter、检索靠字面等：见 DEVELOPMENT 的已知债。
 
 ## 9. 与其他文档的关系
 

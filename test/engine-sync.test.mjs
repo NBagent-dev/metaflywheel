@@ -114,17 +114,49 @@ function scanRefs(name) {
     return out;
   }
 
-  const hostRefs = scanDir(engineRoot, false).filter(function (p) {
-    return path.basename(p) === 'host.js';
-  });
-  const otherEngine = scanDir(engineRoot, false).filter(function (p) {
-    return path.basename(p) !== 'host.js' && p !== path.join(engineRoot, name);
-  });
+  // ★P663：接线不能只看 host.js 的直接 import。
+  //   host.js → tools.mjs → 其余模块 才是引擎真正的加载方式；只看直接 import 会把
+  //   经 tools.mjs 间接加载的模块（如 heartbeat.mjs）误判成"只在 runner 里用"（假阴性）。
+  //   所以从 host.js 出发，沿 engine/ 内的相对 import（静态 from 与动态 import('...')）求传递闭包。
+  function importedSpecs(file) {
+    let txt = '';
+    try { txt = fs.readFileSync(file, 'utf8'); } catch (e) { return []; }
+    const out = [];
+    const re = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]/g;
+    let m;
+    while ((m = re.exec(txt)) !== null) out.push(m[1]);
+    return out;
+  }
+  function resolveEngineImport(fromFile, spec) {
+    if (!/^\.\.?\//.test(spec)) return null;
+    const full = path.resolve(path.dirname(fromFile), spec);
+    if (!/\.(mjs|js)$/.test(full)) return null;
+    if (full.indexOf(SRC_MODULES + path.sep) !== 0) return null;
+    return full;
+  }
+  function wiredFromHost(targetName) {
+    const target = path.join(SRC_MODULES, targetName);
+    const hostFile = path.join(engineRoot, 'host.js');
+    if (!fs.existsSync(hostFile)) return false;
+    const seen = Object.create(null);
+    const queue = [hostFile];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (seen[cur]) continue;
+      seen[cur] = true;
+      if (cur === target) return true;
+      for (const spec of importedSpecs(cur)) {
+        const next = resolveEngineImport(cur, spec);
+        if (next && fs.existsSync(next) && !seen[next]) queue.push(next);
+      }
+    }
+    return false;
+  }
+
   const runnerRefs = scanDir(path.join(repoRoot, 'test'), false)
     .concat(scanDir(path.join(repoRoot, 'tools'), false));
 
-  const wired = hostRefs.length > 0
-    || otherEngine.some(function (p) { return p.indexOf(SRC_MODULES) === 0; });
+  const wired = wiredFromHost(name);
   return {
     wired: wired,
     runner: runnerRefs.length > 0,
@@ -188,14 +220,19 @@ test('④ 引用分类器本身必须有区分力（含负控：不存在的模�
   //   而真相是它被 `test/run-heartbeat.mjs` 引用（已提交，commit 2207e01）。
   //   ⇒ 分类器自己也会错，所以它必须被钉住 —— 否则同一个误报会安静地回来。
 
-  // ① heartbeat.mjs 必须是 runner 档（有独立入口、不进引擎）
+  // ① heartbeat.mjs 必须判成 wired（P663：经 host.js → tools.mjs 传递；mpm_flywheel_state 调用 vitalsLine），
+  //   并且仍被 test/run-heartbeat.mjs 引用（runner 档同时成立）。
   if (fs.existsSync(path.join(SRC_MODULES, 'heartbeat.mjs'))) {
     const r = scanRefs('heartbeat.mjs');
-    assert.equal(r.wired, false,
-      'heartbeat.mjs 不该被判成 wired（host.js 没有 import 它）——若这条红了，说明它被接进引擎了，'
-      + '那时**应该**同步到运行副本，本判据需要跟着改');
+    const hostTxt = fs.readFileSync(path.join(path.resolve(SRC_MODULES, '..'), 'host.js'), 'utf8');
+    assert.equal(r.wired, true,
+      'heartbeat.mjs 必须被判成 wired（P663：host.js → tools.mjs → heartbeat.mjs；mpm_flywheel_state 调用 vitalsLine）——'
+      + '若这条红了：要么 import 被摘掉，要么传递闭包分类器坏了');
+    if (hostTxt.indexOf('heartbeat') < 0) {
+      assert.equal(r.wired, true, '传递闭包必须能把 host.js 未直接提及、但经模块链加载的 heartbeat.mjs 判成 wired');
+    }
     assert.equal(r.runner, true,
-      'heartbeat.mjs 必须被判成 runner（test/run-heartbeat.mjs 引用了它）——若这条红了，'
+      'heartbeat.mjs 仍被 test/run-heartbeat.mjs 引用（runner 档）——若这条红了，'
       + '要么那个 runner 被删了，要么分类器漏扫了 test/');
     // 而且它报出的 runner 文件必须真的存在
     for (const rel of r.runnerFiles) {

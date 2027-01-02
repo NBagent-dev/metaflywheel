@@ -232,6 +232,9 @@ import { openReentry, closeReentry, tallyReentries, auditReentry } from "./reent
 // ★P517：委托人的思考方式（原话 / 约束对象 / 场合）——与"我的"节律并列的一等公民。
 import { recordPrincipal, principalLine } from "./principal.mjs";
 import { deltaCalibrationLine } from "./delta-calibration.mjs";   // ★P662：δ 自报校准（只读对账）
+// ★P663：P556 的生命体征卡（heartbeat.mjs）此前只有 test/run-heartbeat.mjs 调用 ——
+//   现在接进按需的 mpm_flywheel_state（不写进每轮快照，见 P660 瘦身）。
+import { vitals, vitalsLine } from "./heartbeat.mjs";
 const REQUIRED_NUMBERS = {
   mpm_frame: ['delta'], mpm_converge: ['delta', 'epsilon'],
   mpm_solve: ['epsilon'], mpm_micro: ['delta', 'epsilon']
@@ -667,6 +670,24 @@ async function toolGrant(d, args, exec) {
 }
 
 // ── 快照：flywheel_state ──────────────────────────────
+// ★P663：未预见后果的类型账在账本外（<root>/.mpm/unforeseen.json）。
+//   · 文件不存在（ENOENT）⇒ []（从未记录：不是 0 条，也不是"缺"）；
+//   · 存在但读/解析失败、entries 不是数组、或没有 fsSvc/root ⇒ null（显示「缺」，绝不显示成 0）。
+async function readUnforeseenEntries(d) {
+  try {
+    if (!d || !d.fsSvc || !d.root || !d.root.current) return null;
+    const t = await d.fsSvc.resolve(d.root.current + '/.mpm/unforeseen.json');
+    let txt;
+    try { txt = await d.fsSvc.readText(t); }
+    catch (e) {
+      if (e && (e.code === 'ENOENT' || /ENOENT|no such file/i.test(String(e.message || '')))) return [];
+      return null;
+    }
+    const j = JSON.parse(txt);
+    return (j && Array.isArray(j.entries)) ? j.entries : null;
+  } catch (e) { return null; }
+}
+
 async function toolFlywheelState(d, args, exec) {
   await d.ensureLoaded();
   await d.adoptRoot(exec);
@@ -676,6 +697,13 @@ async function toolFlywheelState(d, args, exec) {
   if (d.getOutsideCalls() > 0) lines.push('[边界] 无在轮账外工具调用: ' + d.getOutsideCalls() + (d.getOutsideCalls() >= d.BOUNDARY_THRESHOLD ? '（超阈值——自我快照将携带警告）' : ''));
   lines.push('[学习] φ=界定结构性覆盖 · 改写=回溯文本距离 · 学习兑现(改写≥0.3且后达C/D/E): ' + snap.stats.learnt + ' · 增益公式v1=[(Δδ+0.5Δε+0.2闭环)/max(1,C)]（P027/B5）');
   try { const dc = deltaCalibrationLine(d.state); if (dc) lines.push(dc); } catch (e) { /* 只读对账失败不影响统计输出 */ }
+  // ★P663：生命体征卡在这里按需读一次（缺数据显「缺」；未预见账读不到不算 0）。
+  try {
+    const un = await readUnforeseenEntries(d);
+    lines.push(vitalsLine(vitals(d.state, un)));
+  } catch (e) {
+    lines.push('[生命体征] ⚠ 算不出来：' + ((e && e.message) || e));
+  }
   if (d.state.patrol && d.state.patrol.rounds) {
     // ★P339：`lastReport` 是**那一轮的历史快照**，不是当前状态。原先的写法
     //   `'[巡检] 常驻循环#' + rounds + ' · ' + lastReport` 把**当前轮次**与**历史文本**
@@ -1362,7 +1390,7 @@ export function makeTools(deps) {
     ),
     mkTool(
       'mpm_flywheel_state',
-      'MPM飞轮：查看全部问题(阶段/δ/ε/回溯次数/代谢代价)、沉积物索引与循环增益统计。',
+      'MPM飞轮：查看全部问题(阶段/δ/ε/回溯次数/代谢代价)、沉积物索引、循环增益统计与生命体征（缺数据显式标「缺」）。',
       // 修复点：添加 dummy 占位参数，避免空 properties 被拒绝
       { properties: { dummy: { type: 'string', description: '占位参数（无实际作用）' } } },
       [],

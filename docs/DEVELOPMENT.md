@@ -75,7 +75,7 @@ DSH host
 | --- | --- |
 | `selfsnap.mjs` | **self-snapshot**: the block at the head of every prompt (identity / memory / perception / valence / agenda …) |
 | `awareness.mjs` | the seven-item **agency proxy** panel (including its three kinds of red) |
-| `heartbeat.mjs` | **vital-signs card**: composes scattered measures into one card (**not wired into the host**, see §8) |
+| `heartbeat.mjs` | **vital-signs card**: composes scattered measures into one card (wired into `mpm_flywheel_state` as a compact line, P663; see §8) |
 | `retrieval.mjs` | **retrieval cerebellum**: finds historical deposits by similarity |
 
 ### 3.4 Drive ("when it moves")
@@ -220,7 +220,7 @@ node --test test/agenda.test.mjs   # a single file
 | 2 | ~~hard-coded weights~~ **fixed (P593)** | weights of the four sources moved to `agenda-weights.mjs`; `mpm_weights show` prints each source's contribution and alarms at ≥60% | parameters still live in state rather than a config file (good enough; not migrating yet) |
 | 3 | ~~deposits age without status~~ **fixed (P591 + P592)** | `status` + `mpm_supersede` + filtering in `selfsnap`/`retrieval` + cache key covering `retiredN` | only the markdown front matter is not synced with `status` (the ledger is right, the files do not say `status:` yet) |
 | 4 | **retrieval is literal** | of 485 deposits, 332 were never cited and are older than 14 days (81%); adoption loop rate 2.3% | an A-MEM style `enriched` sidecar (append keywords/aliases without touching the original) |
-| 5 | **`heartbeat.mjs` is not wired** | `host.js` imports it nowhere | either wire it into the snapshot or delete it (do not leave it looking like an existing feature) |
+| 5 | ~~`heartbeat.mjs` is not wired~~ **wired (P663)** | `mpm_flywheel_state` now calls `vitals` / `vitalsLine` and reads `.mpm/unforeseen.json`; a missing file is "never recorded" (0) while an unreadable or malformed one is shown as missing, never as 0 | the boxed card (`renderVitals`) is still run only by `test/run-heartbeat.mjs`; the self-snapshot stays slim (the card is on-demand, not per-turn) |
 | 6 | **self-reported δ is uncalibrated** — first read-only calibration (P662) | `mpm_flywheel_state` prints `[校准·v0]`: of the 12 problems with a second framing, all 12 had a revision ≥0.5 while the first self-reported δ averaged 0.21 (Brier 0.62 for δ0 as the risk of a later big rewrite). Only re-framed problems have an outcome: the sample is selected, not a population calibration rate. | no behavioural change yet: ×0.85 stays a v0 constant; `frameLog` now also keeps the δ before and after each re-frame; revisit when more outcomes exist |
 
 ---

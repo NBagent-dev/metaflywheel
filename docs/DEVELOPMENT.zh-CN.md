@@ -79,7 +79,7 @@ DSH 宿主
 |---|---|
 | `selfsnap.mjs` | **自我快照**：每轮提示开头那一段（在轮身份/记忆/感知/效价/议程…） |
 | `awareness.mjs` | **意识代理指标**七项面板（含三种红） |
-| `heartbeat.mjs` | **生命体征卡**：把散在各处的量合成一张（**当前未接进 host**，见 §8） |
+| `heartbeat.mjs` | **生命体征卡**：把散在各处的量合成一张（P663 起接进 `mpm_flywheel_state` 的一行；见 §8） |
 | `retrieval.mjs` | **检索小脑**：按相似度找历史沉积 |
 
 ### 3.4 驱动（"什么时候动
@@ -225,7 +225,7 @@ node --test test/agenda.test.mjs   # 单个文件
 | 2 | ~~权重硬编码~~ **已修（P593）** | 四个来源权重外置到 `agenda-weights.mjs`；`mpm_weights show` 打印各来源贡献占比，单项 ≥60% 报警 | 参数仍在 state 里而非独立配置文件（够用，暂不迁移） |
 | 3 | ~~沉积会过时但无状态~~ **已修（P591 + P592）** | `status` + `mpm_supersede` + `selfsnap`/`retrieval` 过滤 + 缓存 key 覆盖 `retiredN` | 仅剩 md front-matter 未同步 status（账本已准，文件里还没写 `status:`） |
 | 4 | **检索靠字面** | 485 条沉积里 **332 条 >14 天从未被引用**（81%）；回环率 2.3% | A-MEM 式 `enriched` 侧车（追加 keywords/aliases，不改原文） |
-| 5 | **`heartbeat.mjs` 未接线** | `host.js` 两边都不 import 它 | 要么接进快照，要么删掉（别留着让人以为功能存在） |
+| 5 | ~~`heartbeat.mjs` 未接线~~ **已接线（P663）** | `mpm_flywheel_state` 现调用 `vitals` / `vitalsLine` 并读 `.mpm/unforeseen.json`；文件不存在 =「从未记录」（0），读不到/损坏显示为「缺」，不显示成 0 | 方框版 `renderVitals` 仍只由 `test/run-heartbeat.mjs` 跑；不写进每轮自快照（保持 P660 的瘦身；卡是按需查看） |
 | 6 | **δ 自报无校准** —— 先做只读对账（P662） | `mpm_flywheel_state` 现打印 `[校准·v0]`：12 道被回溯过的题里，12 道都出现过 ≥0.5 的改写，而首帧自报 δ 均值 0.21（把 δ0 当"以后会被大幅改写"风险的 Brier = 0.62）。只有回溯过的题才有结果——样本有选择偏差，不是总体校准率 | 行为暂不变：×0.85 仍是 v0 常数；`frameLog` 从此记录每次回溯前/后的 δ；等结果积累再重估 |
 
 ---
