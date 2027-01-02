@@ -67,14 +67,17 @@ export function buildSnapshot(state, env) {
 export function directiveText(d) {
   // P027/A2 指令清仓修复：①动作阶段(S/F/G)优先于 C——旧排序 C:0 使收敛题永久霸占指令位
   // （本会话实证：P022 收敛后指令行挂了十几轮）；②C 题有沉积或超 24h 不再提示（复用价值判定机会已给过）；
-  // ③搁置题跳过（修正案 A1 引擎强制）。
+  // ③搁置题跳过（修正案 A1 引擎强制）；④★P667：**已结账（settled）题跳过**——P047 的终态是
+  //   「判定即结账」（micro 判定 none ⇒ settled；state 迁移也会置）。patrol 的压力计与 buildSnapshot
+  //   的 stats.active 都已经排除 settled，唯独这里漏了 ⇒ 已判定过的 C 题仍占着指令位，重复问
+  //   「判定复用价值」。同一份状态，三个口径必须一致。
   const state = d.state;
   const ids = Object.keys(state.problems);
   const rank = { S: 0, F: 1, G: 2, C: 3 };
   let pick = null;
   for (let i = 0; i < ids.length; i++) {
     const p = state.problems[ids[i]];
-    if (d.isParked(p) || d.isOpen(p)) continue; // P027/A1+P003/§5.4：搁置与开放题不进指令流
+    if (d.isParked(p) || d.isOpen(p) || p.settled) continue; // P027/A1+P003/§5.4+P667：搁置、开放与已结账题不进指令流
     if (!(p.stage in rank)) continue;
     if (p.stage === 'C' && (p.deposit || Date.now() - (p.updatedAt || 0) > 24 * 3600 * 1000)) continue;
     if (!pick || rank[p.stage] < rank[pick.stage] || (rank[p.stage] === rank[pick.stage] && p.updatedAt > pick.updatedAt)) pick = p;

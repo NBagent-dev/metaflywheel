@@ -35,7 +35,7 @@
 | 模块 | 行数 | 职责 |
 |---|---:|---|
 | `state.mjs` | 518 | 状态生命周期：`persist`（版本守卫与冲突拒绝）、`ensureLoaded`、沉积根解析与迁移、旧字段回填（含 settled 迁移）、`reentries` 归并 |
-| `core.mjs` | 90 | 纯逻辑：`buildSnapshot`、`directiveText`、`fmtProblem` |
+| `core.mjs` | 90 | 纯逻辑：`buildSnapshot`、`directiveText`、`fmtProblem`；`directiveText` 选下一题时跳过 `parked` / `open` / `settled`（P667，P047 终态），C 题另有「有沉积或超 24h」的退出条件 |
 | `util.mjs` | 44 | 常量与纯工具：阶段名、`phiOf`、`bigrams`、`revisionOf`、`relAgo` |
 | `tools.mjs` | 1714 | `makeTools(deps)`：`mkTool` 工厂 + 26 个 `mpm_*` 工具处理器（含 `mpm_reentry`）与参数校验 |
 | `i18n.mjs` | 897 | 输出层语言切换：工具名与参数的英文词条；认知遗体不翻译 |
