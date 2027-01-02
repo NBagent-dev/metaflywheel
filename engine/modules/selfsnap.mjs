@@ -54,14 +54,19 @@ function renderSnapshotInner(d) {
   // （新鲜度需求低）；总量保在台账行，全文走 mpm_flywheel_state 按需调阅。
   const active = [];
   let backlog = 0;
+  let parked = 0;
   for (let i = 0; i < ids.length; i++) {
     const p = state.problems[ids[i]];
     const freshC = p.stage === 'C' && !p.deposit && Date.now() - (p.updatedAt || 0) < 24 * 3600 * 1000;
-    if (p.stage === 'G' || p.stage === 'F' || p.stage === 'S' || freshC) {
+    const inFlight = p.stage === 'G' || p.stage === 'F' || p.stage === 'S' || freshC;
+    if (inFlight) {
+      // ★P660：搁置题不构成在轮（guard.mjs 与陈旧名单同义）。此前仍逐条注入（带 ·PARKED），
+      //   每一轮都在为 9 条沉睡题付带宽。非开放搁置题折叠为计数；开放题按 theory 的约定继续显示。
+      if (d.isParked(p) && !d.isOpen(p)) { parked += 1; continue; }
       active.push('【' + p.id + '】' + p.title + ' @' + p.stage + '(δ=' + (p.delta == null ? '—' : p.delta) + ' ε=' + (p.epsilon == null ? '—' : p.epsilon) + ' C=' + p.cost + (p.deltaCredit != null && p.deltaCredit < 1 ? t('snap.deltaCredit') + p.deltaCredit : '') + ')' + (d.isParked(p) ? '·PARKED' : ''));
     } else if (p.stage !== 'G' && p.stage !== 'F' && p.stage !== 'S') backlog += 1;
   }
-  lines.push(t('snap.identity') + (active.length ? active.join(t('snap.semicolon')) : t('snap.idle')) + (backlog ? t('snap.backlogPre') + backlog + t('snap.backlogPost') : ''));
+  lines.push(t('snap.identity') + (active.length ? active.join(t('snap.semicolon')) : t('snap.idle')) + (parked ? t('snap.parkedPre') + parked + t('snap.parkedPost') : '') + (backlog ? t('snap.backlogPre') + backlog + t('snap.backlogPost') : ''));
   if (state.sediments.length) {
   // ★fresh / staleCount / nowMs 必须在这里重建：本块替换掉的是**整个 if 体**，
   //   而这三个变量原本定义在体内。少了它们 ⇒ ReferenceError: fresh is not defined
