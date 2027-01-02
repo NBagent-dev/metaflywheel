@@ -217,6 +217,20 @@ async function restoreImpl(e) {
     //   原来只写不读，而它在 host.js 里初始化成 `[]` ⇒ **每次重启都用空数组覆盖磁盘上的叙事**
     //   （静默数据丢失，且因为没有渲染进快照，我一直没察觉）。
     e.state.narrations = Array.isArray(best.data.narrations) ? best.data.narrations : [];
+    // ★P666：行动前检索的计数与停用开关（P665 留下的边界：只涨内存计数、重启归零；off 也复位）。
+    //   对象型字段先继承再覆盖（P500 纪律）；旧账本没有 preAction ⇒ 保持宿主给的默认值，不覆盖。
+    const preActionSrc = (best.data.preAction && typeof best.data.preAction === 'object' && !Array.isArray(best.data.preAction))
+      ? best.data.preAction : null;
+    if (preActionSrc) {
+      e.state.preAction = Object.assign({ hint: 0, ask: 0, deny: 0, injectFail: 0, failOpen: 0, off: false }, preActionSrc, {
+        hint: (typeof preActionSrc.hint === 'number' && isFinite(preActionSrc.hint) && preActionSrc.hint >= 0) ? preActionSrc.hint : 0,
+        ask: (typeof preActionSrc.ask === 'number' && isFinite(preActionSrc.ask) && preActionSrc.ask >= 0) ? preActionSrc.ask : 0,
+        deny: (typeof preActionSrc.deny === 'number' && isFinite(preActionSrc.deny) && preActionSrc.deny >= 0) ? preActionSrc.deny : 0,
+        injectFail: (typeof preActionSrc.injectFail === 'number' && isFinite(preActionSrc.injectFail) && preActionSrc.injectFail >= 0) ? preActionSrc.injectFail : 0,
+        failOpen: (typeof preActionSrc.failOpen === 'number' && isFinite(preActionSrc.failOpen) && preActionSrc.failOpen >= 0) ? preActionSrc.failOpen : 0,
+        off: preActionSrc.off === true
+      });
+    }
     // ★P511 落地：**用户在场证据必须跨重启存活**（"体验连续"缺口的头两个受害者）
     //   原来 perception / lastActive 全在宿主态、重启即归零，于是：
     //     ①`user:reply` 靠 perception.lastInboxAt 求值 ⇒ 重启**抹掉"用户回过话"这个事实**
@@ -378,6 +392,9 @@ async function persistImpl(e) {
     policy: (e.state.policy && typeof e.state.policy === 'object') ? e.state.policy : null,
     // ★P614：自动试次来源（natural|test）——test 只用于活体测试隔离，不计入晋升统计。
     trialProvenance: e.state.trialProvenance === 'test' ? 'test' : 'natural',
+    // ★P666：行动前检索的计数与停用开关——此前只存在内存里（重启归零，off 被悄悄复位）。
+    //   未定义就省略（不写 null）；对象由宿主初始化，故通常存在。
+    preAction: e.state.preAction === undefined ? undefined : (e.state.preAction || null),
   // ★P608：议程权重（P593 的 set 写入）—— 此前没进 plain ⇒ 重启即失。
     agendaWeights: e.state.agendaWeights === undefined ? undefined : (e.state.agendaWeights || null),
     // ★P611：异议账（我提给用户的立场）与双向修订账。空数组也落盘（schema 口径同前）。

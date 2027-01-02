@@ -64,9 +64,12 @@ const EXPECTED_PERSISTED = ['seq', 'problems', 'sediments', 'lastRoot', 'patrol'
     'revisions',
     // ★P614：**自动试次来源隔离开关**（natural|test）。看守者：test/trials.test.mjs、test/l3-tools.test.mjs
     //   （provenance 白名单 / policy 统计排除 test / mode 切换持久化）。
-    'trialProvenance'];
+    'trialProvenance',
+    // ★P666：**行动前检索**（计数与停用开关）。看守者：test/preaction-persist.test.mjs
+    //   （跨重启计数接续 / off 粘性 / 旧账本无字段 / 旧 state 红）。
+    'preAction'];
 /** 对象型父字段：恢复时必须"先继承再覆盖"（源对象名约定为 <x>Src）。 */
-const OBJECT_PARENTS = ['patrol', 'measure', 'constitution', 'valence'];
+const OBJECT_PARENTS = ['patrol', 'measure', 'constitution', 'valence', 'preAction'];
 /** 明确豁免 + 理由（不许默默放过任何一个）。 */
 const EXEMPT = { lastRoot: '不是 state 字段：由 e.root.current 承载，恢复时写的是 e.root.current = best.root' };
 
