@@ -880,7 +880,7 @@ export function makeTools(deps) {
     //   与 P482⑨「承诺的最后一米」同构：写下→叫醒→履行→**清账**，缺的是清账。
     mkTool(
       'mpm_hit',
-      'MPM回流(P519)：查看/清账**命中记录**——"他在动手前提醒过我什么，我当时的处置是什么"。纪律：①命中由引擎在 pre-execute 自动记录（不是我自报）；②清账（action=dispose）**必须给 myAction**——空处置不算处置；③**未处置必须可见**：命中却没说清怎么处置，等于没被约束过；④★**处置 ≠ 解决**：若这件事仍然挂着，dispose 时请传 `stillOpen: true`——内生议程的"反复命中"只看**欠账**（未处置 或 stillOpen），否则它会把"我的工作主题"误报成"没被解决"。',
+      'MPM回流(P519)：查看/清账**命中记录**——"他在动手前提醒过我什么，我当时的处置是什么"。纪律：①命中由引擎在 pre-execute 自动记录（不是我自报）；②清账（action=dispose）**必须给 myAction**——空处置不算处置；③**未处置必须可见**：命中却没说清怎么处置，等于没被约束过；④★**处置 ≠ 解决**：若这件事仍然挂着，dispose 时请传 `stillOpen: true`——内生议程的"反复命中"只看**欠账**（未处置 或 stillOpen），否则它会把"我的工作主题"误报成"没被解决"；⑤★P661：dispose 可带 `withoutIt`——若这次提醒确实改变了动作，写出**没有它这次会怎样**；引擎会以命中的 principal key 为旧思考、以 myAction 为动作、以 withoutIt 为反事实自动开一条**回流事件**（待外生结果关闭）。写不出反事实就别填：没有 withoutIt 时行为与旧版相同。',
       {
         properties: {
           action: { type: 'string', description: 'list（默认，列出命中与处置）| dispose（清账，需 myAction）' },
@@ -890,7 +890,8 @@ export function makeTools(deps) {
           stillOpen: { type: 'boolean', description: 'dispose 可选：**我处置了，但这件事仍未解决**——勾上它，内生议程的"反复命中"才不会把"已处置"误当"已解决"（不勾 = 真的解决了）。★P583：勾上时会给一个**承诺复查期**，到期后自动不再计入欠账（记录仍在，仍可重新确认）' },
           stillOpenDays: { type: 'number', description: 'dispose 可选：承诺复查期（天）。缺省 14（v0 常数，与沉积衰减同期）。仅 stillOpen: true 时有效' },
           redo: { type: 'boolean', description: 'dispose 可选：**允许对已处置的条目重新处置**（显式确认 / 改口径 / 给旧数据补期限）。缺省 false ⇒ 保持"一次处置一条、不碰已处置"的老语义' },
-          direction: { type: 'boolean', description: 'dispose 可选：★P601 **这一条是方向，不是任务**——它没有完成状态（如「愿景是创造意识」，P512 已判定原则上不可判定）。勾上它 ⇒ 永不计入欠账，但仍在 hits 里可见。★不许当"一键清零欠账"的后门：它只作用于**这一条**，不按 key 连坐' }
+          direction: { type: 'boolean', description: 'dispose 可选：★P601 **这一条是方向，不是任务**——它没有完成状态（如「愿景是创造意识」，P512 已判定原则上不可判定）。勾上它 ⇒ 永不计入欠账，但仍在 hits 里可见。★不许当"一键清零欠账"的后门：它只作用于**这一条**，不按 key 连坐' },
+          withoutIt: { type: 'string', description: 'dispose 可选：★P661 反事实——「没有这句提醒，这次会怎么做」。**仅当这次提醒确实改变了动作时填**；填了会自动开一条回流事件（t=principal:<命中key>，a=myAction，c=withoutIt，ref=命中 id），之后用 mpm_reentry 由外生来源关闭。写不出反事实就不填（不填 = 不开，旧行为不变）' }
         }
       },
       [],
@@ -901,8 +902,25 @@ export function makeTools(deps) {
           const r = disposeHit(d.state.hits, String(args.id || args.key || ''), args.myAction, Date.now(), args.stillOpen, args.stillOpenDays, args.redo, args.direction);
           if (!r.disposed.length) return { ok: false, report: '未清账：要么没给 myAction（**空处置不算处置**），要么 id/key 没匹配到未处置的命中记录。' };
           d.state.hits = r.list;
+          // ★P661：处置带反事实 ⇒ 把这次命中升格为回流事件（补 hits 一直缺的 c；o 仍只收外生）。
+          //   没有 withoutIt 就什么都不开——与旧行为完全一致；开事件失败如实写进报告，不假装成功。
+          let rr = null;
+          const c = String(args.withoutIt == null ? '' : args.withoutIt).trim();
+          if (c) {
+            try {
+              const hit = r.disposed[0];
+              const t = String(hit.entryId || ('principal:' + hit.key));
+              rr = openReentry(Array.isArray(d.state.reentries) ? d.state.reentries : [], {
+                at: Date.now(), t: t, a: String(hit.myAction || ''), c: c, ref: String(hit.id || '')
+              });
+              if (rr.entry) d.state.reentries = rr.list;
+            } catch (e) { rr = { entry: null, reason: String((e && e.message) || e) }; }
+          }
           const pr = await d.persist();
           return { ok: true, report: '已清账 1 条（处置已留痕）：' + String(r.disposed[0].myAction).slice(0, 80)
+            + (rr && rr.entry
+              ? '\n已自动开一条回流事件 ' + rr.entry.id + '（t=' + rr.entry.t + '，c 已记；待外生结果关闭：mpm_reentry action=close id=' + rr.entry.id + ' source=user|verifier|tool|recurrence value=0|1）'
+              : (c ? '\n⚠ 回流事件未开：' + ((rr && rr.reason) || '原因未知') : ''))
             + '\n' + hitsLine(d.state) + (pr && pr.ok ? '' : '\n⚠ 落盘未成功：' + (pr && pr.reason)) };
         }
         const open = openHits(d.state.hits);

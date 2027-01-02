@@ -691,7 +691,7 @@ export const TOOL_EN = {
   'mpm_deposit': 'Deposit (D): turn the solved structure into an irreversible, indexable cognitive remain under the sediment root. Requires links or an explicit linkReason.',
   'mpm_evoke': 'Evoke (E): when the world drifts or new evidence rubs against an old deposit, let that deposit open a new problem.',
   'mpm_micro': 'Lightweight channel: the whole lifecycle G-F-S-C in one call for small interactions. Deposit only if there is reuse value.',
-  'mpm_hit': 'Read and settle hits: what was surfaced before acting, how I handled it. dispose requires myAction; stillOpen marks a promise with a re-check date; direction marks something that is a direction, not a debt.',
+  'mpm_hit': 'Read and settle hits: what was surfaced before acting, how I handled it. dispose requires myAction; stillOpen marks a promise with a re-check date; direction marks something that is a direction, not a debt. P661: an optional withoutIt on dispose - only when the hit really changed the action - opens a re-entry event (t = principal:<hit key>, a = myAction, c = withoutIt; only an exogenous outcome can close it).',
   'mpm_adopt': 'Record real adoption BEFORE acting: which sediment changed what I did, and what I would have done without it. Post-hoc links never count.',
   'mpm_reentry': 'MPM re-entry event (P642): make "which old thought t / which moment m / which action a / what would have happened without it c / the exogenous outcome o" an auditable record. action=open registers an event (t/a/c required; m=now); action=close accepts only an exogenous source (user|verifier|tool|recurrence) and a binary value 0|1 - self-report is not an outcome, and a closed event cannot be reopened or re-scored; action=list (default) shows events and counts; action=audit rebuilds, read-only, the field coverage of legacy adopts/hits/trials and of reentries and names the broken link. Discipline: a successful mpm_adopt automatically opens one re-entry (ref = adopt id) - do not treat self-report as o.',
   'mpm_principal': 'Record the principal\'s own way of thinking (his words, the object it constrains, the occasion). Only after he explicitly confirms.',
@@ -751,6 +751,7 @@ export const TOOL_PARAM_EN = {
   'mpm_hit.stillOpenDays': 'Re-check window in days when stillOpen is true (default 14). After it expires the row stops counting as debt but is still recorded.',
   'mpm_hit.redo': 'Allow re-disposing an already disposed row (explicit confirmation / new wording / new deadline). Default false.',
   'mpm_hit.direction': 'This row is a direction, not a task: it never counts as debt, but stays visible.',
+  'mpm_hit.withoutIt': 'Optional on dispose: the counterfactual - what I would have done without this reminder. Fill it only when the hit really changed the action; it opens a re-entry event that only an exogenous outcome can close. Omit it and behaviour is unchanged.',
   // mpm_adopt
   'mpm_adopt.action': 'add (record one adoption) | list (loop rate and recent adoptions)',
   'mpm_adopt.sedimentId': 'Required for add: which sediment I adopted (e.g. P521-M438).',
