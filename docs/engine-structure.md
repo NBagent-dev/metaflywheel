@@ -62,7 +62,7 @@
 |---|---:|---|
 | `guard.mjs` | 21 | 边界硬门禁：账外调用阈值阻断（M2 总账原则） |
 | `hits.mjs` | 281 | 命中回流：记录命中与判决、`dispose` 清账、未处置统计 |
-| `agenda.mjs` | 179 | 内生议程（L0→L2）：由账本状态生成工作建议——零引用沉积、未清命中、陈旧题等 |
+| `agenda.mjs` | 179 | 内生议程（L2）：由账本状态生成工作建议——零引用沉积、未清命中、未核等。零引用 = 沉积 ≥14 天且 `cites===0`；被新题引用（`newProblem` 的 `citeSediments` 记入 `appliedSediments`，`mpm_evoke` 同样）即 `cites++` 并退出议程 ⇒ **自动轮转**（P668 取证：407→403，议程换下一批）；它不是待办债，没有 ack/TTL。判据：`test/agenda-rotation.test.mjs` |
 | `agenda-weights.mjs` | 109 | 议程权重的唯一真源与贡献占比诊断 |
 | `patrol.mjs` | 264 | 巡检主体：20 分钟清点、陈旧检测、A_k、宪法复审与落盘 |
 | `heartbeat.mjs` | 113 | 生命体征卡：把散在各模块的量合成一张卡 |
